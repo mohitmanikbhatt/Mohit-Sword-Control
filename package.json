@@ -2,6 +2,9 @@
   "name": "mohit-sword-control",
   "private": true,
   "version": "2.0.0",
+  "description": "Real-time 3D interactive Sword Qi swarm controlled by webcam hand gestures, mouse, and keyboard — personalized Sovereign Edition by Mohit Manik Bhatt.",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Mohit Manik Bhatt",
   "type": "module",
   "scripts": {
     "dev": "vite",
