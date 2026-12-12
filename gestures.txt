@@ -1,0 +1,30 @@
+MOHIT MANIK BHATT — SWORD CONTROL SOVEREIGN
+===========================================
+
+12 FORMATIONS (HOTKEYS & HAND GESTURES)
+---------------------------------------
+- [M] Mohit's Sovereign Seal      : 3D glowing "M O H I T" sword matrix + guardian halo
+- [1] Open Palm (5 fingers)       : Radial Energy Burst Sphere
+- [2] Two Fingers (Index+Middle)  : Blade Surge Vortex / Swarm Follow
+- [3] 4 Fingers Together Sideways : Dragon Energy Ribbon
+- [4] Closed Fist                 : Woven Spiral Dragon Orb
+- [5] Rock-On / 3 Fingers         : Heaven's Sword Rain + Sovereign Magic Circle
+- [6] Lateral Fist (Sword Grip)   : Mohit's Sovereign Giant Blade
+- [7] Finger Gun (Thumb + Index)  : Sky-Piercing Tornado Pillar
+- [8] OK Sign (Pinch + 3 fingers) : Bagua Eight-Trigram Shield Dome
+- [9] 4 Fingers (Thumb Tucked)    : Celestial Armillary Orbit
+- [Q] Phoenix Wings               : Twin Feathered Blade Wings
+- [E] Sword Galaxy                : Cosmic Two-Arm Spiral Nebula
+
+CONTROLS & SHORTCUTS
+--------------------
+- Drag / Wheel  : Orbit 3D camera / Zoom in & out
+- [S]           : Auto-Showcase mode (cycles formations + orbit)
+- [←] / [→]     : Previous / Next formation
+- [T]           : Cycle 6 Elemental Qi Themes (Jade, Asura, Thunder, Solar, Amethyst, Frost)
+- [C]           : Toggle Cinematic Auto-Orbit Camera
+- [0] / Clap    : Toggle Double-Hand Split Mode (Clap & hold 0.6s with 2 hands)
+- [X]           : Lock Mode (Open Palm = Enlarge, Fist = Shrink, Pinch = Gap)
+- [A]           : Mute / Unmute Web Audio Qi Synthesizer
+- [G] or [?]    : Open Gestures & Controls Codex
+- [Z]           : Toggle Zen Cinema Mode

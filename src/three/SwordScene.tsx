@@ -1,0 +1,144 @@
+import { useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import * as THREE from 'three';
+import { SwordSwarm } from './SwordSwarm';
+import { MagicCircle } from './MagicCircle';
+import { Starfield } from './Starfield';
+import { TargetCursor } from './TargetCursor';
+import { QiParticles } from './QiParticles';
+import { adjustCameraZoom, swarmState } from '../state/swarmStore';
+import { QI_THEMES } from '../state/themes';
+
+interface CameraDragState {
+  dragging: boolean;
+  lastX: number;
+  lastY: number;
+  yawOffset: number;
+  pitchOffset: number;
+}
+
+function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragState> }) {
+  const { camera, scene } = useThree();
+  const smoothedFov = useRef(50);
+  const orbitAngleRef = useRef(0);
+  const bgColorRef = useRef(new THREE.Color('#03070a'));
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const t = state.clock.elapsedTime;
+    const theme = QI_THEMES[swarmState.themeId];
+
+    bgColorRef.current.lerp(new THREE.Color(theme.bgHex), 1 - Math.exp(-4 * dt));
+    scene.background = bgColorRef.current;
+
+    const breathX = Math.sin(t * 0.45) * 0.22;
+    const breathY = Math.cos(t * 0.35) * 0.14;
+
+    if (swarmState.cinematicOrbit) {
+      orbitAngleRef.current += dt * 0.36;
+    } else if (!dragRef.current.dragging) {
+      // Gently relax orbit & drag offset when released unless cinematic orbit is on
+      orbitAngleRef.current = THREE.MathUtils.lerp(orbitAngleRef.current, 0, 1 - Math.exp(-1.5 * dt));
+      dragRef.current.yawOffset = THREE.MathUtils.lerp(dragRef.current.yawOffset, 0, 1 - Math.exp(-1.5 * dt));
+      dragRef.current.pitchOffset = THREE.MathUtils.lerp(dragRef.current.pitchOffset, 0, 1 - Math.exp(-1.5 * dt));
+    }
+
+    const totalYaw = orbitAngleRef.current + dragRef.current.yawOffset;
+    const totalPitch = Math.max(-0.65, Math.min(0.65, dragRef.current.pitchOffset));
+    const parallaxX = swarmState.targetX * 0.1;
+    const parallaxY = swarmState.targetY * 0.08;
+    const radius = swarmState.cameraZoom;
+
+    const cosP = Math.cos(totalPitch);
+    const desiredX = Math.sin(totalYaw) * cosP * radius + breathX + parallaxX;
+    const desiredZ = Math.cos(totalYaw) * cosP * radius;
+    const desiredY =
+      Math.sin(totalPitch) * radius +
+      (swarmState.cinematicOrbit ? Math.sin(t * 0.5) * 2.0 : 0) +
+      breathY +
+      parallaxY;
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, 1 - Math.exp(-4.5 * dt));
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, 1 - Math.exp(-4.5 * dt));
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, 1 - Math.exp(-4.5 * dt));
+    camera.lookAt(0, 0, 0);
+
+    const targetFov = 50 + Math.min(swarmState.avgSpeed * 0.28, 7);
+    smoothedFov.current = THREE.MathUtils.lerp(smoothedFov.current, targetFov, 1 - Math.exp(-4 * dt));
+    if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - smoothedFov.current) > 0.02) {
+      camera.fov = smoothedFov.current;
+      camera.updateProjectionMatrix();
+    }
+  });
+
+  return null;
+}
+
+export function SwordScene() {
+  const dragRef = useRef<CameraDragState>({
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    yawOffset: 0,
+    pitchOffset: 0,
+  });
+
+  return (
+    <div
+      style={{ width: '100%', height: '100%', cursor: 'grab' }}
+      onPointerDown={(e) => {
+        if (e.button === 0) {
+          dragRef.current.dragging = true;
+          dragRef.current.lastX = e.clientX;
+          dragRef.current.lastY = e.clientY;
+        }
+      }}
+      onPointerMove={(e) => {
+        if (!dragRef.current.dragging) return;
+        const dx = e.clientX - dragRef.current.lastX;
+        const dy = e.clientY - dragRef.current.lastY;
+        dragRef.current.lastX = e.clientX;
+        dragRef.current.lastY = e.clientY;
+        dragRef.current.yawOffset -= dx * 0.0065;
+        dragRef.current.pitchOffset = Math.max(
+          -0.65,
+          Math.min(0.65, dragRef.current.pitchOffset + dy * 0.0055)
+        );
+      }}
+      onPointerUp={() => {
+        dragRef.current.dragging = false;
+      }}
+      onPointerLeave={() => {
+        dragRef.current.dragging = false;
+      }}
+      onWheel={(e) => {
+        adjustCameraZoom(e.deltaY > 0 ? 1.1 : -1.1);
+      }}
+    >
+      <Canvas
+        dpr={[1, 1.5]}
+        camera={{ position: [0, 0, 18], fov: 50, near: 0.1, far: 160 }}
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
+        style={{ width: '100%', height: '100%', background: '#03070a' }}
+      >
+        <color attach="background" args={['#03070a']} />
+        <CameraRig dragRef={dragRef} />
+        <Starfield />
+        <QiParticles />
+        <MagicCircle />
+        <TargetCursor />
+        <SwordSwarm />
+        <EffectComposer multisampling={0}>
+          <Bloom
+            mipmapBlur
+            luminanceThreshold={0.62}
+            luminanceSmoothing={0.2}
+            intensity={0.7}
+            levels={5}
+          />
+        </EffectComposer>
+      </Canvas>
+    </div>
+  );
+}

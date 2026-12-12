@@ -1,0 +1,365 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import {
+  GESTURE_LABELS,
+  notifySwarmUI,
+  setSwarmMode,
+  swarmState,
+  toggleDoubleHandMode,
+} from '../state/swarmStore';
+import { classifyHandGesture } from './gestureClassifier';
+import { GestureDebouncer, OneEuroFilter } from './filters';
+
+export type TrackingStatus = 'idle' | 'loading' | 'active' | 'error';
+
+const LOCAL_MODEL_URL = '/mediapipe/hand_landmarker.task';
+const REMOTE_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const DETECT_INTERVAL_MS = 34; // ~29 Hz inference keeps WebGL rendering at high FPS
+
+function getTrackingErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'Camera unavailable. Drag to orbit, move mouse, or use keyboard controls.';
+  }
+  if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+    return 'Camera permission was blocked or denied. Allow camera access in your browser (or open http://localhost:5179/ in Chrome/Edge) and click Cam Off to retry.';
+  }
+  if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+    return 'No webcam device found. Connect a camera or use mouse & hotkeys.';
+  }
+  if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+    return 'Webcam is busy in another app (Zoom/Teams/OBS). Close it there and click Cam Off to retry.';
+  }
+  if (error.name === 'SecurityError') {
+    return 'Camera access requires localhost or HTTPS.';
+  }
+  return `${error.message} — Mouse & keyboard controls remain active.`;
+}
+
+async function createHandLandmarker(): Promise<HandLandmarker> {
+  const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+  const modelUrls = [LOCAL_MODEL_URL, REMOTE_MODEL_URL];
+
+  for (const modelAssetPath of modelUrls) {
+    for (const delegate of ['GPU', 'CPU'] as const) {
+      try {
+        return await HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath, delegate },
+          runningMode: 'VIDEO',
+          numHands: 2,
+          minHandDetectionConfidence: 0.45,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.5,
+        });
+      } catch {
+        // Try next delegate or fallback URL
+      }
+    }
+  }
+  throw new Error('Could not initialize MediaPipe HandLandmarker.');
+}
+
+export function useHandTracking() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const landmarkerRef = useRef<HandLandmarker | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastVideoTimeRef = useRef<number>(-1);
+  const lastDetectMsRef = useRef<number>(0);
+  const trackingSessionRef = useRef(0);
+  const startingRef = useRef(false);
+
+  const filterX = useRef(new OneEuroFilter(1.5, 0.08));
+  const filterY = useRef(new OneEuroFilter(1.5, 0.08));
+  const debouncer = useRef(new GestureDebouncer(swarmState.mode, 3));
+
+  const [status, setStatus] = useState<TrackingStatus>('idle');
+  const [aiReady, setAiReady] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const stopTracking = useCallback((updateUI = true) => {
+    trackingSessionRef.current += 1;
+    startingRef.current = false;
+
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+
+    swarmState.webcamActive = false;
+    swarmState.handDetected = false;
+    swarmState.secondHandDetected = false;
+    swarmState.detectedGestureLabel = '';
+    swarmState.landmarks = null;
+    lastVideoTimeRef.current = -1;
+    filterX.current.reset();
+    filterY.current.reset();
+    if (updateUI) {
+      notifySwarmUI();
+      setStatus('idle');
+      setAiReady(false);
+      setErrorMessage(null);
+    }
+  }, []);
+
+  const startTracking = useCallback(async () => {
+    if (startingRef.current || streamRef.current) return;
+    const session = ++trackingSessionRef.current;
+    startingRef.current = true;
+    setStatus('loading');
+    setErrorMessage(null);
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Webcam API is unavailable in this browser context.');
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          facingMode: 'user',
+        },
+        audio: false,
+      });
+
+      if (session !== trackingSessionRef.current) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
+
+      streamRef.current = stream;
+      const cameraTrack = stream.getVideoTracks()[0];
+      if (!cameraTrack) {
+        throw new Error('No video track was provided by the camera.');
+      }
+
+      cameraTrack.addEventListener(
+        'ended',
+        () => {
+          if (streamRef.current !== stream) return;
+          stopTracking();
+          setErrorMessage('Camera disconnected. Reconnect it and click Cam Off to resume.');
+          setStatus('error');
+        },
+        { once: true }
+      );
+
+      const video = videoRef.current;
+      if (!video) {
+        throw new Error('Video element not mounted.');
+      }
+
+      video.srcObject = stream;
+      swarmState.webcamActive = true;
+      notifySwarmUI();
+      setStatus('active');
+
+      try {
+        await video.play();
+      } catch {
+        await new Promise<void>((resolve) => {
+          video.onloadedmetadata = () => {
+            void video.play().finally(resolve);
+          };
+        });
+      }
+
+      if (session !== trackingSessionRef.current) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
+
+      if (!landmarkerRef.current) {
+        const landmarker = await createHandLandmarker();
+        if (session !== trackingSessionRef.current) {
+          landmarker.close();
+          return;
+        }
+        landmarkerRef.current = landmarker;
+      }
+
+      setAiReady(true);
+      debouncer.current.sync(swarmState.mode);
+      startingRef.current = false;
+      lastVideoTimeRef.current = -1;
+      lastDetectMsRef.current = 0;
+
+      let clapStartMs = 0;
+      let clapCooldownUntil = 0;
+      const detectLoop = () => {
+        const vid = videoRef.current;
+        const detector = landmarkerRef.current;
+
+        if (!vid || !detector || !streamRef.current) return;
+
+        const nowMs = performance.now();
+        if (
+          vid.readyState >= 2 &&
+          vid.currentTime !== lastVideoTimeRef.current &&
+          nowMs - lastDetectMsRef.current >= DETECT_INTERVAL_MS
+        ) {
+          lastVideoTimeRef.current = vid.currentTime;
+          lastDetectMsRef.current = nowMs;
+
+          let result;
+          try {
+            result = detector.detectForVideo(vid, nowMs);
+          } catch (err) {
+            stopTracking();
+            setErrorMessage(getTrackingErrorMessage(err));
+            setStatus('error');
+            return;
+          }
+
+          if (result.landmarks && result.landmarks.length > 0) {
+            const landmarks = result.landmarks[0];
+            const nowSec = nowMs * 0.001;
+            if (!swarmState.handDetected) {
+              filterX.current.reset(swarmState.targetX, nowSec);
+              filterY.current.reset(swarmState.targetY, nowSec);
+            }
+            swarmState.handDetected = true;
+            swarmState.landmarks = landmarks;
+
+            const classified = classifyHandGesture(landmarks);
+            swarmState.detectedGestureLabel = classified.mode
+              ? GESTURE_LABELS[classified.mode].shortTitle
+              : 'Hand Detected';
+
+            if (classified.ribbonDirection !== undefined) {
+              swarmState.ribbonDirection = classified.ribbonDirection;
+            }
+            if (swarmState.lockMode) {
+              const isCompactMode =
+                swarmState.mode === 'FIST_VORTEX' ||
+                swarmState.mode === 'TORNADO_PILLAR' ||
+                swarmState.mode === 'BAGUA_DOME';
+              const minVal = isCompactMode ? 0.35 : 0.3;
+              const maxVal = isCompactMode ? 2.5 : 5.0;
+
+              const ef = classified.extendedFingers;
+              const isOpenPalm = ef.index && ef.middle && ef.ring && ef.pinky;
+              const isClosedFist = !ef.index && !ef.middle && !ef.ring && !ef.pinky;
+
+              if (isOpenPalm) {
+                swarmState.lockScale += (maxVal - swarmState.lockScale) * 0.08;
+              } else if (isClosedFist) {
+                swarmState.lockScale += (minVal - swarmState.lockScale) * 0.08;
+              } else {
+                const palmSize = Math.max(
+                  Math.hypot(landmarks[0].x - landmarks[9].x, landmarks[0].y - landmarks[9].y),
+                  0.001
+                );
+                const pinchRatio =
+                  Math.hypot(landmarks[4].x - landmarks[8].x, landmarks[4].y - landmarks[8].y) / palmSize;
+                const spreadFactor = isCompactMode ? 1.8 : 3.8;
+                const targetGap = Math.max(
+                  minVal,
+                  Math.min(maxVal, minVal + Math.max(0, pinchRatio - 0.15) * spreadFactor)
+                );
+                swarmState.lockGap += (targetGap - swarmState.lockGap) * 0.14;
+              }
+            } else {
+              const nextMode = debouncer.current.update(classified.mode);
+              if (nextMode !== swarmState.mode) {
+                setSwarmMode(nextMode);
+              }
+            }
+
+            const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+            const halfH = 8.4;
+            const halfW = halfH * aspect;
+
+            const ndcX = (1 - classified.anchor.x) * 2 - 1;
+            const ndcY = -(classified.anchor.y * 2 - 1);
+
+            const rawWorldX = Math.max(-halfW * 0.9, Math.min(halfW * 0.9, ndcX * halfW * 0.85));
+            const rawWorldY = Math.max(-halfH * 0.85, Math.min(halfH * 0.85, ndcY * halfH * 0.85));
+
+            swarmState.targetX = filterX.current.filter(rawWorldX, nowSec);
+            swarmState.targetY = filterY.current.filter(rawWorldY, nowSec);
+            swarmState.targetZ = 0;
+
+            if (result.landmarks.length > 1) {
+              const second = classifyHandGesture(result.landmarks[1]);
+              const ndcX2 = (1 - second.anchor.x) * 2 - 1;
+              const ndcY2 = -(second.anchor.y * 2 - 1);
+              swarmState.secondHandDetected = true;
+              swarmState.secondHandX = Math.max(-halfW * 0.9, Math.min(halfW * 0.9, ndcX2 * halfW * 0.85));
+              swarmState.secondHandY = Math.max(-halfH * 0.85, Math.min(halfH * 0.85, ndcY2 * halfH * 0.85));
+              swarmState.secondHandZ = 0;
+
+              const palmDist = Math.hypot(
+                landmarks[9].x - result.landmarks[1][9].x,
+                landmarks[9].y - result.landmarks[1][9].y
+              );
+              if (palmDist < 0.14 && nowMs > clapCooldownUntil) {
+                if (clapStartMs === 0) {
+                  clapStartMs = nowMs;
+                } else if (nowMs - clapStartMs >= 600) {
+                  toggleDoubleHandMode();
+                  clapStartMs = 0;
+                  clapCooldownUntil = nowMs + 1500;
+                }
+              } else {
+                clapStartMs = 0;
+              }
+            } else {
+              swarmState.secondHandDetected = false;
+              clapStartMs = 0;
+            }
+          } else {
+            swarmState.handDetected = false;
+            swarmState.secondHandDetected = false;
+            swarmState.detectedGestureLabel = '';
+            swarmState.landmarks = null;
+            clapStartMs = 0;
+          }
+        }
+
+        rafRef.current = requestAnimationFrame(detectLoop);
+      };
+
+      rafRef.current = requestAnimationFrame(detectLoop);
+    } catch (err) {
+      if (session !== trackingSessionRef.current) return;
+      stopTracking(false);
+      setErrorMessage(getTrackingErrorMessage(err));
+      setStatus('error');
+      setAiReady(false);
+    } finally {
+      if (session === trackingSessionRef.current) {
+        startingRef.current = false;
+      }
+    }
+  }, [stopTracking]);
+
+  useEffect(() => {
+    return () => {
+      stopTracking(false);
+      landmarkerRef.current?.close();
+      landmarkerRef.current = null;
+    };
+  }, [stopTracking]);
+
+  return {
+    videoRef,
+    status,
+    aiReady,
+    errorMessage,
+    startTracking,
+    stopTracking,
+  };
+}
