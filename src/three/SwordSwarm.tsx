@@ -64,6 +64,7 @@ export function SwordSwarm() {
       targetOut: { tx: 0, ty: 0, tz: 0, dx: 0, dy: 1, dz: 0, orientWeight: 0.5 } as FormationTarget,
       fpsFrames: 0,
       fpsTimer: 0,
+      frameCount: 0,
       trailTimer: 0,
       lastMode: swarmState.mode,
       prevTargetX: 0,
@@ -252,27 +253,30 @@ export function SwordSwarm() {
 
     mesh.instanceMatrix.needsUpdate = true;
 
-    // Fast zero-sqrt strided proximity check
-    const closeArray = closeAttr.array as Float32Array;
-    const sampleStep = Math.max(1, Math.floor(count / 64));
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3;
-      const px = pos[i3];
-      const py = pos[i3 + 1];
-      const pz = pos[i3 + 2];
-      let minDistSq = PROX_CLOSE_SQ;
-      for (let j = i % sampleStep; j < count; j += sampleStep) {
-        if (i === j) continue;
-        const j3 = j * 3;
-        const dx = px - pos[j3];
-        const dy = py - pos[j3 + 1];
-        const dz = pz - pos[j3 + 2];
-        const d = dx * dx + dy * dy + dz * dz;
-        if (d < minDistSq) minDistSq = d;
+    // Fast zero-sqrt strided proximity check (every 2nd frame for higher cross-system FPS)
+    sim.frameCount += 1;
+    if (sim.frameCount % 2 === 0) {
+      const closeArray = closeAttr.array as Float32Array;
+      const sampleStep = Math.max(1, Math.floor(count / 56));
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const px = pos[i3];
+        const py = pos[i3 + 1];
+        const pz = pos[i3 + 2];
+        let minDistSq = PROX_CLOSE_SQ;
+        for (let j = i % sampleStep; j < count; j += sampleStep) {
+          if (i === j) continue;
+          const j3 = j * 3;
+          const dx = px - pos[j3];
+          const dy = py - pos[j3 + 1];
+          const dz = pz - pos[j3 + 2];
+          const d = dx * dx + dy * dy + dz * dz;
+          if (d < minDistSq) minDistSq = d;
+        }
+        closeArray[i] = 1.0 - minDistSq / PROX_CLOSE_SQ;
       }
-      closeArray[i] = 1.0 - minDistSq / PROX_CLOSE_SQ;
+      closeAttr.needsUpdate = true;
     }
-    closeAttr.needsUpdate = true;
 
     const avgSpeed = count > 0 ? speedSum / count : 0;
     swarmState.avgSpeed = avgSpeed;

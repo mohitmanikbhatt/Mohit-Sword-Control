@@ -9,6 +9,7 @@ import {
   MAX_SWORDS,
   OWNER_NAME,
   OWNER_TITLE,
+  resetCameraView,
   setQiTheme,
   setSwarmMode,
   setSwordCount,
@@ -138,6 +139,7 @@ export function HudOverlay() {
       else if (k === 'x') toggleLockMode();
       else if (k === 't') cycleQiTheme();
       else if (k === 'c') toggleCinematicOrbit();
+      else if (k === 'r') resetCameraView();
       else if (k === 's') toggleShowcaseMode();
       else if (k === 'a') {
         toggleAudioMute();
@@ -395,7 +397,7 @@ export function HudOverlay() {
 
               <div className="sword-slider-row">
                 <span className="slider-hint">
-                  Drag to orbit · Scroll to zoom · Move mouse or use Hand Gestures · ←/→ switch
+                  Drag to orbit (dbl-click / R reset) · Scroll zoom · Hand gestures · ←/→ switch
                 </span>
                 <label htmlFor="sword-count-slider" className="sword-count-label">
                   <span>Blades</span>

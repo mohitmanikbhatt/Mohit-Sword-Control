@@ -15,7 +15,24 @@ export type TrackingStatus = 'idle' | 'loading' | 'active' | 'error';
 const LOCAL_MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/hand_landmarker.task`;
 const REMOTE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const DETECT_INTERVAL_MS = 34; // ~29 Hz inference keeps WebGL rendering at high FPS
+const DETECT_INTERVAL_MS = 34; // ~29 Hz inference keeps WebGL rendering smooth across systems
+const HAND_LOSS_GRACE_MS = 360; // prevents snapping on brief 1-5 frame dropouts at oblique angles
+const FOV_HALF_TAN = Math.tan((50 * Math.PI) / 360);
+
+function mapWebcamToWorld(
+  normX: number,
+  normY: number,
+  halfW: number,
+  halfH: number
+): [number, number] {
+  // Active 76% comfort zone so edges of screen stay reachable without leaving frame
+  const ndcX = Math.max(-1, Math.min(1, ((0.5 - normX) / 0.38)));
+  const ndcY = Math.max(-1, Math.min(1, ((0.5 - normY) / 0.36)));
+  return [
+    Math.max(-halfW * 0.9, Math.min(halfW * 0.9, ndcX * halfW * 0.88)),
+    Math.max(-halfH * 0.85, Math.min(halfH * 0.85, ndcY * halfH * 0.86)),
+  ];
+}
 
 function getTrackingErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) {
@@ -47,9 +64,9 @@ async function createHandLandmarker(): Promise<HandLandmarker> {
           baseOptions: { modelAssetPath, delegate },
           runningMode: 'VIDEO',
           numHands: 2,
-          minHandDetectionConfidence: 0.45,
-          minHandPresenceConfidence: 0.45,
-          minTrackingConfidence: 0.5,
+          minHandDetectionConfidence: 0.42,
+          minHandPresenceConfidence: 0.42,
+          minTrackingConfidence: 0.45,
         });
       } catch {
         // Try next delegate or fallback URL
@@ -66,11 +83,14 @@ export function useHandTracking() {
   const rafRef = useRef<number | null>(null);
   const lastVideoTimeRef = useRef<number>(-1);
   const lastDetectMsRef = useRef<number>(0);
+  const lastHandSeenMsRef = useRef<number>(0);
   const trackingSessionRef = useRef(0);
   const startingRef = useRef(false);
 
-  const filterX = useRef(new OneEuroFilter(1.5, 0.08));
-  const filterY = useRef(new OneEuroFilter(1.5, 0.08));
+  const filterX = useRef(new OneEuroFilter(1.25, 0.06));
+  const filterY = useRef(new OneEuroFilter(1.25, 0.06));
+  const filterX2 = useRef(new OneEuroFilter(1.25, 0.06));
+  const filterY2 = useRef(new OneEuroFilter(1.25, 0.06));
   const debouncer = useRef(new GestureDebouncer(swarmState.mode, 3));
 
   const [status, setStatus] = useState<TrackingStatus>('idle');
@@ -103,8 +123,11 @@ export function useHandTracking() {
     swarmState.detectedGestureLabel = '';
     swarmState.landmarks = null;
     lastVideoTimeRef.current = -1;
+    lastHandSeenMsRef.current = 0;
     filterX.current.reset();
     filterY.current.reset();
+    filterX2.current.reset();
+    filterY2.current.reset();
     if (updateUI) {
       notifySwarmUI();
       setStatus('idle');
@@ -129,6 +152,7 @@ export function useHandTracking() {
         video: {
           width: { ideal: 640 },
           height: { ideal: 480 },
+          frameRate: { ideal: 30, max: 30 },
           facingMode: 'user',
         },
         audio: false,
@@ -207,6 +231,8 @@ export function useHandTracking() {
         const nowMs = performance.now();
         if (
           vid.readyState >= 2 &&
+          vid.videoWidth > 0 &&
+          vid.videoHeight > 0 &&
           vid.currentTime !== lastVideoTimeRef.current &&
           nowMs - lastDetectMsRef.current >= DETECT_INTERVAL_MS
         ) {
@@ -226,11 +252,13 @@ export function useHandTracking() {
           if (result.landmarks && result.landmarks.length > 0) {
             const landmarks = result.landmarks[0];
             const nowSec = nowMs * 0.001;
-            if (!swarmState.handDetected) {
+            const wasDetected = swarmState.handDetected;
+            if (!wasDetected) {
               filterX.current.reset(swarmState.targetX, nowSec);
               filterY.current.reset(swarmState.targetY, nowSec);
             }
             swarmState.handDetected = true;
+            lastHandSeenMsRef.current = nowMs;
             swarmState.landmarks = landmarks;
 
             const classified = classifyHandGesture(landmarks);
@@ -279,14 +307,15 @@ export function useHandTracking() {
             }
 
             const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
-            const halfH = 8.4;
+            const halfH = swarmState.cameraZoom * FOV_HALF_TAN;
             const halfW = halfH * aspect;
 
-            const ndcX = (1 - classified.anchor.x) * 2 - 1;
-            const ndcY = -(classified.anchor.y * 2 - 1);
-
-            const rawWorldX = Math.max(-halfW * 0.9, Math.min(halfW * 0.9, ndcX * halfW * 0.85));
-            const rawWorldY = Math.max(-halfH * 0.85, Math.min(halfH * 0.85, ndcY * halfH * 0.85));
+            const [rawWorldX, rawWorldY] = mapWebcamToWorld(
+              classified.anchor.x,
+              classified.anchor.y,
+              halfW,
+              halfH
+            );
 
             swarmState.targetX = filterX.current.filter(rawWorldX, nowSec);
             swarmState.targetY = filterY.current.filter(rawWorldY, nowSec);
@@ -294,11 +323,19 @@ export function useHandTracking() {
 
             if (result.landmarks.length > 1) {
               const second = classifyHandGesture(result.landmarks[1]);
-              const ndcX2 = (1 - second.anchor.x) * 2 - 1;
-              const ndcY2 = -(second.anchor.y * 2 - 1);
+              const [rawX2, rawY2] = mapWebcamToWorld(
+                second.anchor.x,
+                second.anchor.y,
+                halfW,
+                halfH
+              );
+              if (!swarmState.secondHandDetected) {
+                filterX2.current.reset(rawX2, nowSec);
+                filterY2.current.reset(rawY2, nowSec);
+              }
               swarmState.secondHandDetected = true;
-              swarmState.secondHandX = Math.max(-halfW * 0.9, Math.min(halfW * 0.9, ndcX2 * halfW * 0.85));
-              swarmState.secondHandY = Math.max(-halfH * 0.85, Math.min(halfH * 0.85, ndcY2 * halfH * 0.85));
+              swarmState.secondHandX = filterX2.current.filter(rawX2, nowSec);
+              swarmState.secondHandY = filterY2.current.filter(rawY2, nowSec);
               swarmState.secondHandZ = 0;
 
               const palmDist = Math.hypot(
@@ -320,7 +357,7 @@ export function useHandTracking() {
               swarmState.secondHandDetected = false;
               clapStartMs = 0;
             }
-          } else {
+          } else if (nowMs - lastHandSeenMsRef.current > HAND_LOSS_GRACE_MS) {
             swarmState.handDetected = false;
             swarmState.secondHandDetected = false;
             swarmState.detectedGestureLabel = '';

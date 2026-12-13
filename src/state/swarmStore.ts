@@ -56,9 +56,9 @@ export const GESTURE_LABELS: Record<GestureMode, GestureMeta> = {
     chinese: '能量纹龙',
     title: 'Dragon Energy Ribbon',
     shortTitle: 'Dragon Ribbon',
-    subtitle: '4 Fingers Together Sideways',
+    subtitle: '1 Finger Point or 4 Sideways',
     keyHint: '3',
-    gestureHint: '4 Fingers Sideways',
+    gestureHint: '1 Finger / 4 Sideways',
   },
   FIST_VORTEX: {
     chinese: '龙息旋涡',
@@ -112,9 +112,9 @@ export const GESTURE_LABELS: Record<GestureMode, GestureMeta> = {
     chinese: '凤翼天翔',
     title: 'Twin Phoenix Blade Wings',
     shortTitle: 'Phoenix Wings',
-    subtitle: 'Press Q / Imperial Wing Sweep',
+    subtitle: 'Shaka (Thumb + Pinky) / Key Q',
     keyHint: 'Q',
-    gestureHint: 'Press Q',
+    gestureHint: 'Shaka (Thumb+Pinky) / Q',
   },
   GALAXY_SPIRAL: {
     chinese: '星河剑阵',
@@ -196,6 +196,7 @@ export interface SwarmSharedState {
   cinematicOrbit: boolean;
   showcaseMode: boolean;
   cameraZoom: number;
+  resetCameraSeq: number;
   audioMuted: boolean;
   bladeSurgeLocked: boolean;
   ribbonDirection: 1 | -1;
@@ -237,6 +238,7 @@ export const swarmState: SwarmSharedState = {
   cinematicOrbit: false,
   showcaseMode: false,
   cameraZoom: 18,
+  resetCameraSeq: 0,
   audioMuted: false,
   bladeSurgeLocked: false,
   ribbonDirection: 1,
@@ -336,4 +338,11 @@ export function toggleAudioMute(): void {
 
 export function adjustCameraZoom(deltaZoom: number): void {
   swarmState.cameraZoom = Math.max(10, Math.min(30, swarmState.cameraZoom + deltaZoom));
+}
+
+export function resetCameraView(): void {
+  swarmState.cameraZoom = 18;
+  swarmState.cinematicOrbit = false;
+  swarmState.resetCameraSeq += 1;
+  notifySwarmUI();
 }

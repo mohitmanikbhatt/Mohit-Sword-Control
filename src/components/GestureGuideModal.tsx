@@ -60,11 +60,11 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
             <div className="codex-list">
               <div className="codex-item">
                 <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
-                  Drag / Wheel
+                  Drag / R
                 </span>
                 <div className="codex-item-text">
-                  <strong>Orbit & Zoom Camera</strong>
-                  <span>Click & drag to inspect 3D angles, scroll to zoom in/out</span>
+                  <strong>Orbit, Zoom & Reset Camera</strong>
+                  <span>Click & drag to inspect 3D angles, scroll to zoom, R or double-click to reset</span>
                 </div>
               </div>
               <div className="codex-item">

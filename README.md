@@ -29,21 +29,21 @@ An interactive real-time 3D **Sword Qi** web experience created by **Mohit Manik
 | **`M`** | **Mohit's Sovereign Name Seal** | 尊名圣印 | Default / Sovereign Crest |
 | **`1`** | Radial Energy Burst Sphere | 莲华盛放 | Open Palm (5 fingers) |
 | **`2`** | Blade Surge Vortex | 剑舞追星 | Sword Mudra (Index + Middle) |
-| **`3`** | Dragon Energy Ribbon | 能量纹龙 | 4 Fingers Together Sideways |
+| **`3`** | Dragon Energy Ribbon | 能量纹龙 | 1 Finger Point / 4 Sideways |
 | **`4`** | Woven Spiral Dragon Orb | 龙息旋涡 | Closed Fist |
 | **`5`** | Heaven's Sword Rain + Magic Circle | 千军万剑 | Rock-On / 3 Fingers |
 | **`6`** | Mohit's Sovereign Greatsword | 万剑合一 | Lateral Sword-Grip Fist |
 | **`7`** | Sky-Piercing Tornado Pillar | 剑气冲霄 | Finger Gun (Thumb + Index) |
 | **`8`** | Eight-Trigram Shield Dome | 八卦剑盾 | OK Sign (Pinch + 3 Fingers) |
 | **`9`** | Celestial Armillary Orbit | 星罗棋布 | 4 Fingers (Thumb Tucked) |
-| **`Q`** | Twin Phoenix Blade Wings | 凤翼天翔 | Hotkey / Dock Button |
+| **`Q`** | Twin Phoenix Blade Wings | 凤翼天翔 | Shaka (Thumb + Pinky) / Key Q |
 | **`E`** | Cosmic Sword Galaxy | 星河剑阵 | Hotkey / Dock Button |
 
 ---
 
 ## Controls
 
-- **Drag Mouse / Scroll Wheel:** Orbit 3D camera & zoom in/out
+- **Drag Mouse / Scroll Wheel / `R`:** Orbit 3D camera, zoom in/out, and reset view (`R` or double-click)
 - **`S` / `←` `→`:** Toggle Auto-Showcase / cycle formations
 - **`T`:** Cycle 6 Elemental Qi Themes
 - **`C`:** Toggle Cinematic 360° Auto-Orbit

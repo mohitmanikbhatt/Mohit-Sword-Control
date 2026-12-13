@@ -7,7 +7,7 @@ import { MagicCircle } from './MagicCircle';
 import { Starfield } from './Starfield';
 import { TargetCursor } from './TargetCursor';
 import { QiParticles } from './QiParticles';
-import { adjustCameraZoom, swarmState } from '../state/swarmStore';
+import { adjustCameraZoom, resetCameraView, swarmState } from '../state/swarmStore';
 import { QI_THEMES } from '../state/themes';
 
 interface CameraDragState {
@@ -22,6 +22,7 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
   const { camera, scene } = useThree();
   const smoothedFov = useRef(50);
   const orbitAngleRef = useRef(0);
+  const lastResetSeqRef = useRef(swarmState.resetCameraSeq);
   const bgColorRef = useRef(new THREE.Color('#03070a'));
 
   useFrame((state, delta) => {
@@ -29,25 +30,27 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
     const t = state.clock.elapsedTime;
     const theme = QI_THEMES[swarmState.themeId];
 
+    if (swarmState.resetCameraSeq !== lastResetSeqRef.current) {
+      lastResetSeqRef.current = swarmState.resetCameraSeq;
+      orbitAngleRef.current = 0;
+      dragRef.current.yawOffset = 0;
+      dragRef.current.pitchOffset = 0;
+    }
+
     bgColorRef.current.lerp(new THREE.Color(theme.bgHex), 1 - Math.exp(-4 * dt));
     scene.background = bgColorRef.current;
 
-    const breathX = Math.sin(t * 0.45) * 0.22;
-    const breathY = Math.cos(t * 0.35) * 0.14;
+    const breathX = Math.sin(t * 0.45) * 0.2;
+    const breathY = Math.cos(t * 0.35) * 0.12;
 
     if (swarmState.cinematicOrbit) {
       orbitAngleRef.current += dt * 0.36;
-    } else if (!dragRef.current.dragging) {
-      // Gently relax orbit & drag offset when released unless cinematic orbit is on
-      orbitAngleRef.current = THREE.MathUtils.lerp(orbitAngleRef.current, 0, 1 - Math.exp(-1.5 * dt));
-      dragRef.current.yawOffset = THREE.MathUtils.lerp(dragRef.current.yawOffset, 0, 1 - Math.exp(-1.5 * dt));
-      dragRef.current.pitchOffset = THREE.MathUtils.lerp(dragRef.current.pitchOffset, 0, 1 - Math.exp(-1.5 * dt));
     }
 
     const totalYaw = orbitAngleRef.current + dragRef.current.yawOffset;
-    const totalPitch = Math.max(-0.65, Math.min(0.65, dragRef.current.pitchOffset));
-    const parallaxX = swarmState.targetX * 0.1;
-    const parallaxY = swarmState.targetY * 0.08;
+    const totalPitch = Math.max(-0.75, Math.min(0.75, dragRef.current.pitchOffset));
+    const parallaxX = swarmState.targetX * 0.08;
+    const parallaxY = swarmState.targetY * 0.07;
     const radius = swarmState.cameraZoom;
 
     const cosP = Math.cos(totalPitch);
@@ -59,12 +62,13 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
       breathY +
       parallaxY;
 
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, 1 - Math.exp(-4.5 * dt));
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, 1 - Math.exp(-4.5 * dt));
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, 1 - Math.exp(-4.5 * dt));
+    const camLerp = 1 - Math.exp(-6.0 * dt);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, camLerp);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, camLerp);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, camLerp);
     camera.lookAt(0, 0, 0);
 
-    const targetFov = 50 + Math.min(swarmState.avgSpeed * 0.28, 7);
+    const targetFov = 50 + Math.min(swarmState.avgSpeed * 0.25, 6);
     smoothedFov.current = THREE.MathUtils.lerp(smoothedFov.current, targetFov, 1 - Math.exp(-4 * dt));
     if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - smoothedFov.current) > 0.02) {
       camera.fov = smoothedFov.current;
@@ -86,12 +90,17 @@ export function SwordScene() {
 
   return (
     <div
-      style={{ width: '100%', height: '100%', cursor: 'grab' }}
+      style={{ width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}
       onPointerDown={(e) => {
         if (e.button === 0) {
           dragRef.current.dragging = true;
           dragRef.current.lastX = e.clientX;
           dragRef.current.lastY = e.clientY;
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore if synthetic pointer
+          }
         }
       }}
       onPointerMove={(e) => {
@@ -102,15 +111,25 @@ export function SwordScene() {
         dragRef.current.lastY = e.clientY;
         dragRef.current.yawOffset -= dx * 0.0065;
         dragRef.current.pitchOffset = Math.max(
-          -0.65,
-          Math.min(0.65, dragRef.current.pitchOffset + dy * 0.0055)
+          -0.75,
+          Math.min(0.75, dragRef.current.pitchOffset + dy * 0.0055)
         );
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
+        dragRef.current.dragging = false;
+        try {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // ignore
+        }
+      }}
+      onPointerCancel={() => {
         dragRef.current.dragging = false;
       }}
-      onPointerLeave={() => {
-        dragRef.current.dragging = false;
+      onDoubleClick={() => {
+        resetCameraView();
       }}
       onWheel={(e) => {
         adjustCameraZoom(e.deltaY > 0 ? 1.1 : -1.1);
@@ -119,7 +138,7 @@ export function SwordScene() {
       <Canvas
         dpr={[1, 1.5]}
         camera={{ position: [0, 0, 18], fov: 50, near: 0.1, far: 160 }}
-        gl={{ antialias: false, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
         style={{ width: '100%', height: '100%', background: '#03070a' }}
       >
         <color attach="background" args={['#03070a']} />
@@ -134,8 +153,8 @@ export function SwordScene() {
             mipmapBlur
             luminanceThreshold={0.62}
             luminanceSmoothing={0.2}
-            intensity={0.7}
-            levels={5}
+            intensity={0.68}
+            levels={4}
           />
         </EffectComposer>
       </Canvas>
