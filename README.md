@@ -1,34 +1,61 @@
 # Mohit Manik Bhatt — Sword Control Sovereign
 
-> **Real-time 3D interactive Sword Qi swarm controlled by webcam hand gestures, mouse drag-to-orbit, and keyboard formations — built with React, Three.js (`@react-three/fiber`), custom GLSL shaders, Web Audio synthesis, and local MediaPipe HandLandmarker.**
+[![Live Demo](https://img.shields.io/badge/LIVE%20DEMO-Launch%203D%20App-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://mohitmanikbhatt.github.io/Mohit-Sword-Control/)
+[![Three.js](https://img.shields.io/badge/Three.js-WebGL%20Instanced-fbbf24?style=for-the-badge&logo=threedotjs&logoColor=black)](https://threejs.org/)
+[![MediaPipe](https://img.shields.io/badge/MediaPipe-21--Point%20Hand%20AI-22d3ee?style=for-the-badge)](https://developers.google.com/mediapipe)
+[![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-f43f5e?style=for-the-badge)](./LICENSE)
 
-Command up to **2,000 glowing flying swords** (default `900`) in real time as they morph seamlessly between **12 sacred 3D formations** — including a living 3D calligraphic name seal spelling **"M O H I T"** — while reacting to your hands, cursor, and elemental Qi themes.
+> **Live App:** **https://mohitmanikbhatt.github.io/Mohit-Sword-Control/**
 
----
-
-## Features
-
-- **Mohit Manik Bhatt Identity & Cultivator Crest:** Personalized HUD nameplate, dynamic **Cultivation Realm** progression (*Qi Condensation* → *Supreme Sovereign*), live Qi score, combo counter, and rotating **Sovereign Runic Seal Ring** inscribed with `MOHIT MANIK BHATT · SWORD SOVEREIGN`.
-- **Living 3D Name Formation (`[M]` — Mohit's Sovereign Name Seal):** Flying swords assemble in 3D space to spell **"M O H I T"** framed by a counter-rotating celestial halo of guardian blades.
-- **12 Total Sword Formations:** Includes all 9 hand-gesture formations (*Lotus Sphere*, *Blade Surge*, *Dragon Ribbon*, *Dragon Orb*, *Sword Rain*, *Giant Blade*, *Tornado*, *Bagua Dome*, *Armillary Orbit*) plus **Mohit Seal (`M`)**, **Twin Phoenix Blade Wings (`Q`)**, and **Cosmic Sword Galaxy (`E`)**.
-- **6 Elemental Qi Themes (`[T]`):** Switch live between *Jade Immortal*, *Crimson Asura*, *Celestial Thunder*, *Solar Sovereign*, *Void Amethyst*, and *Frost Lotus* — updating sword shaders, magic circle, starfield, cursor, and HUD accents simultaneously.
-- **Drag-to-Orbit, Scroll Zoom & Auto-Showcase (`[S]`):** Click and drag anywhere to inspect formations from any 3D angle, scroll to zoom, step with `←`/`→`, or toggle **Showcase (`S`)** and **Cinematic Orbit (`C`)**.
-- **Local Offline-Ready Hand Tracking:** MediaPipe `HandLandmarker` WASM & model bundled locally in `public/mediapipe/` with throttled ~29 Hz inference for smooth 3D rendering and live landmark overlay.
-- **Gestures & Controls Codex (`[G]` / `?`) & Zen Mode (`[Z]`):** Built-in reference modal and full-screen cinema mode.
-- **Web Audio Qi Synthesizer (`[A]`):** Dynamic wind resonance and pentatonic mode-switch chimes with mute control.
+An interactive real-time 3D **Sword Qi** web experience created by **Mohit Manik Bhatt**, where up to **2,000 glowing flying swords** (default `900`) morph across **12 sacred formations** in response to **webcam hand gestures**, **mouse drag-to-orbit**, and **keyboard controls**.
 
 ---
 
-## Tech Stack
+## Highlights
 
-- **Frontend:** React 19, TypeScript, Vite
-- **3D & Shaders:** Three.js, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing` (Bloom), custom GLSL shaders
-- **Computer Vision:** `@mediapipe/tasks-vision` (`HandLandmarker`) + One-Euro smoothing & gesture debouncing
-- **Audio:** Procedural Web Audio API synthesizer
+- **Living 3D Name Seal (`[M]`):** Hundreds of blades dynamically assemble in 3D space to spell **"M O H I T"** inside a counter-rotating guardian halo.
+- **Inscribed Sovereign Crest & Cultivation Progression:** Personalized **Mohit Manik Bhatt** HUD crest with live **Cultivation Realm** ranks (*Qi Condensation → Foundation Core → Golden Core → Nascent Soul → Sword Immortal → Supreme Sovereign*), FPS counter, Qi score, and rotating runic floor ring.
+- **6 Elemental Qi Themes (`[T]`):** *Jade Immortal*, *Crimson Asura*, *Celestial Thunder*, *Solar Sovereign*, *Void Amethyst*, and *Frost Lotus* — synchronized across sword shaders, magic circle, starfield, particles, cursor, and UI.
+- **Drag-to-Orbit, Scroll Zoom & Auto-Showcase (`[S]`):** Click and drag to inspect any 3D angle, scroll to zoom, step with `←`/`→`, or enable **Showcase (`S`)** and **Cinematic Orbit (`C`)**.
+- **Offline-Ready Local Hand AI:** MediaPipe `HandLandmarker` WASM and `.task` model bundled locally in `public/mediapipe/` with ~29 Hz throttled inference and One-Euro smoothing.
+- **Procedural Web Audio (`[A]`):** Dynamic Qi wind resonance and pentatonic formation chimes.
 
 ---
 
-## Quick Start
+## 12 Formations & Hand Gestures
+
+| Key | Formation | Chinese | Hand Gesture |
+| :---: | :--- | :---: | :--- |
+| **`M`** | **Mohit's Sovereign Name Seal** | 尊名圣印 | Default / Sovereign Crest |
+| **`1`** | Radial Energy Burst Sphere | 莲华盛放 | Open Palm (5 fingers) |
+| **`2`** | Blade Surge Vortex | 剑舞追星 | Sword Mudra (Index + Middle) |
+| **`3`** | Dragon Energy Ribbon | 能量纹龙 | 4 Fingers Together Sideways |
+| **`4`** | Woven Spiral Dragon Orb | 龙息旋涡 | Closed Fist |
+| **`5`** | Heaven's Sword Rain + Magic Circle | 千军万剑 | Rock-On / 3 Fingers |
+| **`6`** | Mohit's Sovereign Greatsword | 万剑合一 | Lateral Sword-Grip Fist |
+| **`7`** | Sky-Piercing Tornado Pillar | 剑气冲霄 | Finger Gun (Thumb + Index) |
+| **`8`** | Eight-Trigram Shield Dome | 八卦剑盾 | OK Sign (Pinch + 3 Fingers) |
+| **`9`** | Celestial Armillary Orbit | 星罗棋布 | 4 Fingers (Thumb Tucked) |
+| **`Q`** | Twin Phoenix Blade Wings | 凤翼天翔 | Hotkey / Dock Button |
+| **`E`** | Cosmic Sword Galaxy | 星河剑阵 | Hotkey / Dock Button |
+
+---
+
+## Controls
+
+- **Drag Mouse / Scroll Wheel:** Orbit 3D camera & zoom in/out
+- **`S` / `←` `→`:** Toggle Auto-Showcase / cycle formations
+- **`T`:** Cycle 6 Elemental Qi Themes
+- **`C`:** Toggle Cinematic 360° Auto-Orbit
+- **`0` or Clap & Hold (`0.6s`):** Toggle Double-Hand Split Mode
+- **`X`:** Lock Scale Mode (Open Palm = Enlarge, Fist = Shrink, Pinch = Sword Gap)
+- **`A`:** Mute / Unmute Qi Audio
+- **`G` or `?`:** Open Gestures & Controls Codex
+- **`Z`:** Toggle Zen Cinema Mode
+
+---
+
+## Run Locally
 
 ```bash
 npm install
