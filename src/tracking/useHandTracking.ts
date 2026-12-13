@@ -12,7 +12,7 @@ import { GestureDebouncer, OneEuroFilter } from './filters';
 
 export type TrackingStatus = 'idle' | 'loading' | 'active' | 'error';
 
-const LOCAL_MODEL_URL = '/mediapipe/hand_landmarker.task';
+const LOCAL_MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/hand_landmarker.task`;
 const REMOTE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const DETECT_INTERVAL_MS = 34; // ~29 Hz inference keeps WebGL rendering at high FPS
@@ -22,7 +22,7 @@ function getTrackingErrorMessage(error: unknown): string {
     return 'Camera unavailable. Drag to orbit, move mouse, or use keyboard controls.';
   }
   if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-    return 'Camera permission was blocked or denied. Allow camera access in your browser (or open http://localhost:5179/ in Chrome/Edge) and click Cam Off to retry.';
+    return 'Camera permission was blocked or denied. Allow camera access in your browser settings and click Cam Off to retry.';
   }
   if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
     return 'No webcam device found. Connect a camera or use mouse & hotkeys.';
@@ -37,7 +37,7 @@ function getTrackingErrorMessage(error: unknown): string {
 }
 
 async function createHandLandmarker(): Promise<HandLandmarker> {
-  const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+  const vision = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
   const modelUrls = [LOCAL_MODEL_URL, REMOTE_MODEL_URL];
 
   for (const modelAssetPath of modelUrls) {
