@@ -5,6 +5,7 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
     uniforms: {
       uTime: { value: 0 },
       uShimmer: { value: 0 },
+      uExpression: { value: 0.15 },
       uPrimary: { value: new THREE.Color(0.12, 0.95, 0.55) },
       uSecondary: { value: new THREE.Color(1.0, 0.74, 0.28) },
       uHot: { value: new THREE.Color(1.0, 0.98, 0.88) },
@@ -34,6 +35,7 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform float uTime;
       uniform float uShimmer;
+      uniform float uExpression;
       uniform vec3 uPrimary;
       uniform vec3 uSecondary;
       uniform vec3 uHot;
@@ -46,21 +48,21 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
         float tipGlow = smoothstep(0.18, 1.0, vUv.y);
         float coreMask = smoothstep(0.28, 1.0, vUv.x);
 
-        // Smooth traveling Qi highlight from hilt to tip
-        float wave = 0.5 + 0.5 * sin(vUv.y * 7.0 - uTime * 3.8 + vSeed * 18.0);
-        float glint = 0.92 + 0.08 * sin(uTime * 2.8 + vSeed * 40.0);
+        // Futuristic plasma pulse traveling along the blade, energized by facial expression & dual-hand
+        float waveSpeed = 3.8 + uExpression * 3.2;
+        float wave = 0.5 + 0.5 * sin(vUv.y * 8.0 - uTime * waveSpeed + vSeed * 18.0);
+        float glint = 0.9 + 0.1 * sin(uTime * 3.2 + vSeed * 40.0);
 
-        vec3 color = mix(uPrimary, uSecondary, clamp(coreMask * 0.42 + tipGlow * 0.34, 0.0, 1.0));
-        color = mix(color, uHot, pow(tipGlow * coreMask, 2.2) * (0.22 + 0.14 * wave));
-        color = mix(color, uSecondary * 1.08, fract(vSeed * 7.13) * 0.14);
+        vec3 color = mix(uPrimary, uSecondary, clamp(coreMask * 0.42 + tipGlow * 0.34 + uExpression * 0.12, 0.0, 1.0));
+        color = mix(color, uHot, pow(tipGlow * coreMask, 2.0) * (0.22 + 0.18 * wave + uExpression * 0.15));
+        color = mix(color, uSecondary * 1.1, fract(vSeed * 7.13) * 0.14);
 
-        // Subtle edge resonance glow without blowing out overlapping blades
         float edgeFactor = 1.0 - coreMask;
         float closeGlow = vClose * edgeFactor * 0.48;
         color = color + uPrimary * closeGlow;
 
-        float intensity = (0.31 + tipGlow * 0.28 + uShimmer * 0.14 + wave * 0.05) * glint;
-        float alpha = clamp(0.42 + tipGlow * 0.28, 0.0, 0.88);
+        float intensity = (0.31 + tipGlow * 0.28 + uShimmer * 0.14 + uExpression * 0.14 + wave * 0.06) * glint;
+        float alpha = clamp(0.42 + tipGlow * 0.28 + uExpression * 0.08, 0.0, 0.9);
 
         gl_FragColor = vec4(color * intensity, alpha);
       }

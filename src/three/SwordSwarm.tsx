@@ -134,6 +134,11 @@ export function SwordSwarm() {
 
     material.uniforms.uTime.value = time;
     material.uniforms.uShimmer.value = swarmState.shimmerTimer;
+    material.uniforms.uExpression.value = THREE.MathUtils.lerp(
+      material.uniforms.uExpression.value,
+      swarmState.expressionIntensity + (swarmState.secondHandDetected ? 0.2 : 0),
+      1 - Math.exp(-6 * dt)
+    );
 
     const { pos, vel, dir, seeds, trailX, trailY, trailZ, targetOut } = sim;
     const mode = swarmState.mode;

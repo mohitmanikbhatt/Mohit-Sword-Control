@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+import { FaceLandmarker, FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import {
   GESTURE_LABELS,
   notifySwarmUI,
@@ -7,16 +7,23 @@ import {
   swarmState,
   toggleDoubleHandMode,
 } from '../state/swarmStore';
+import { classifyFaceExpression } from './expressionClassifier';
 import { classifyHandGesture } from './gestureClassifier';
 import { GestureDebouncer, OneEuroFilter } from './filters';
 
 export type TrackingStatus = 'idle' | 'loading' | 'active' | 'error';
 
-const LOCAL_MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/hand_landmarker.task`;
-const REMOTE_MODEL_URL =
+const LOCAL_HAND_MODEL = `${import.meta.env.BASE_URL}mediapipe/hand_landmarker.task`;
+const REMOTE_HAND_MODEL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const DETECT_INTERVAL_MS = 34; // ~29 Hz inference keeps WebGL rendering smooth across systems
-const HAND_LOSS_GRACE_MS = 360; // prevents snapping on brief 1-5 frame dropouts at oblique angles
+const LOCAL_FACE_MODEL = `${import.meta.env.BASE_URL}mediapipe/face_landmarker.task`;
+const REMOTE_FACE_MODEL =
+  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+const DETECT_INTERVAL_MS = 34; // ~29 Hz hand inference
+const FACE_INTERVAL_MS = 105; // ~9.5 Hz facial expression inference (low CPU overhead)
+const HAND_LOSS_GRACE_MS = 360;
+const SECOND_HAND_GRACE_MS = 260;
 const FOV_HALF_TAN = Math.tan((50 * Math.PI) / 360);
 
 function mapWebcamToWorld(
@@ -25,9 +32,8 @@ function mapWebcamToWorld(
   halfW: number,
   halfH: number
 ): [number, number] {
-  // Active 76% comfort zone so edges of screen stay reachable without leaving frame
-  const ndcX = Math.max(-1, Math.min(1, ((0.5 - normX) / 0.38)));
-  const ndcY = Math.max(-1, Math.min(1, ((0.5 - normY) / 0.36)));
+  const ndcX = Math.max(-1, Math.min(1, (0.5 - normX) / 0.38));
+  const ndcY = Math.max(-1, Math.min(1, (0.5 - normY) / 0.36));
   return [
     Math.max(-halfW * 0.9, Math.min(halfW * 0.9, ndcX * halfW * 0.88)),
     Math.max(-halfH * 0.85, Math.min(halfH * 0.85, ndcY * halfH * 0.86)),
@@ -55,7 +61,7 @@ function getTrackingErrorMessage(error: unknown): string {
 
 async function createHandLandmarker(): Promise<HandLandmarker> {
   const vision = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
-  const modelUrls = [LOCAL_MODEL_URL, REMOTE_MODEL_URL];
+  const modelUrls = [LOCAL_HAND_MODEL, REMOTE_HAND_MODEL];
 
   for (const modelAssetPath of modelUrls) {
     for (const delegate of ['GPU', 'CPU'] as const) {
@@ -64,9 +70,9 @@ async function createHandLandmarker(): Promise<HandLandmarker> {
           baseOptions: { modelAssetPath, delegate },
           runningMode: 'VIDEO',
           numHands: 2,
-          minHandDetectionConfidence: 0.42,
-          minHandPresenceConfidence: 0.42,
-          minTrackingConfidence: 0.45,
+          minHandDetectionConfidence: 0.4,
+          minHandPresenceConfidence: 0.4,
+          minTrackingConfidence: 0.42,
         });
       } catch {
         // Try next delegate or fallback URL
@@ -76,14 +82,44 @@ async function createHandLandmarker(): Promise<HandLandmarker> {
   throw new Error('Could not initialize MediaPipe HandLandmarker.');
 }
 
+async function createFaceLandmarker(): Promise<FaceLandmarker | null> {
+  try {
+    const vision = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
+    const modelUrls = [LOCAL_FACE_MODEL, REMOTE_FACE_MODEL];
+    for (const modelAssetPath of modelUrls) {
+      for (const delegate of ['GPU', 'CPU'] as const) {
+        try {
+          return await FaceLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath, delegate },
+            runningMode: 'VIDEO',
+            numFaces: 1,
+            outputFaceBlendshapes: true,
+            minFaceDetectionConfidence: 0.45,
+            minFacePresenceConfidence: 0.45,
+            minTrackingConfidence: 0.45,
+          });
+        } catch {
+          // Try next delegate or fallback URL
+        }
+      }
+    }
+  } catch {
+    // Face expression AI is optional; hand tracking continues seamlessly
+  }
+  return null;
+}
+
 export function useHandTracking() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const landmarkerRef = useRef<HandLandmarker | null>(null);
+  const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastVideoTimeRef = useRef<number>(-1);
   const lastDetectMsRef = useRef<number>(0);
+  const lastFaceMsRef = useRef<number>(0);
   const lastHandSeenMsRef = useRef<number>(0);
+  const lastSecondHandSeenMsRef = useRef<number>(0);
   const trackingSessionRef = useRef(0);
   const startingRef = useRef(false);
 
@@ -119,11 +155,21 @@ export function useHandTracking() {
 
     swarmState.webcamActive = false;
     swarmState.handDetected = false;
+    swarmState.handCount = 0;
     swarmState.secondHandDetected = false;
     swarmState.detectedGestureLabel = '';
+    swarmState.secondGestureLabel = '';
     swarmState.landmarks = null;
+    swarmState.secondLandmarks = null;
+    swarmState.faceDetected = false;
+    swarmState.faceVisor = null;
+    swarmState.expression = 'NEUTRAL';
+    swarmState.expressionLabel = swarmState.expressionEnabled ? 'CALM FOCUS' : 'FACE AI OFF';
+    swarmState.expressionIntensity = 0.15;
+
     lastVideoTimeRef.current = -1;
     lastHandSeenMsRef.current = 0;
+    lastSecondHandSeenMsRef.current = 0;
     filterX.current.reset();
     filterY.current.reset();
     filterX2.current.reset();
@@ -214,11 +260,24 @@ export function useHandTracking() {
         landmarkerRef.current = landmarker;
       }
 
+      // Load FaceLandmarker asynchronously in background so hands start immediately
+      if (!faceLandmarkerRef.current) {
+        void createFaceLandmarker().then((faceDetector) => {
+          if (!faceDetector) return;
+          if (session !== trackingSessionRef.current) {
+            faceDetector.close();
+            return;
+          }
+          faceLandmarkerRef.current = faceDetector;
+        });
+      }
+
       setAiReady(true);
       debouncer.current.sync(swarmState.mode);
       startingRef.current = false;
       lastVideoTimeRef.current = -1;
       lastDetectMsRef.current = 0;
+      lastFaceMsRef.current = 0;
 
       let clapStartMs = 0;
       let clapCooldownUntil = 0;
@@ -239,6 +298,7 @@ export function useHandTracking() {
           lastVideoTimeRef.current = vid.currentTime;
           lastDetectMsRef.current = nowMs;
 
+          // 1. Dual-Hand Detection
           let result;
           try {
             result = detector.detectForVideo(vid, nowMs);
@@ -264,7 +324,7 @@ export function useHandTracking() {
             const classified = classifyHandGesture(landmarks);
             swarmState.detectedGestureLabel = classified.mode
               ? GESTURE_LABELS[classified.mode].shortTitle
-              : 'Hand Detected';
+              : 'Hand 1';
 
             if (classified.ribbonDirection !== undefined) {
               swarmState.ribbonDirection = classified.ribbonDirection;
@@ -322,30 +382,34 @@ export function useHandTracking() {
             swarmState.targetZ = 0;
 
             if (result.landmarks.length > 1) {
-              const second = classifyHandGesture(result.landmarks[1]);
-              const [rawX2, rawY2] = mapWebcamToWorld(
-                second.anchor.x,
-                second.anchor.y,
-                halfW,
-                halfH
-              );
+              const lm2 = result.landmarks[1];
+              const second = classifyHandGesture(lm2);
+              const [rawX2, rawY2] = mapWebcamToWorld(second.anchor.x, second.anchor.y, halfW, halfH);
               if (!swarmState.secondHandDetected) {
                 filterX2.current.reset(rawX2, nowSec);
                 filterY2.current.reset(rawY2, nowSec);
               }
+              swarmState.handCount = 2;
               swarmState.secondHandDetected = true;
+              lastSecondHandSeenMsRef.current = nowMs;
+              swarmState.secondLandmarks = lm2;
+              swarmState.secondGestureLabel = second.mode
+                ? GESTURE_LABELS[second.mode].shortTitle
+                : 'Hand 2';
               swarmState.secondHandX = filterX2.current.filter(rawX2, nowSec);
               swarmState.secondHandY = filterY2.current.filter(rawY2, nowSec);
               swarmState.secondHandZ = 0;
 
               const palmDist = Math.hypot(
-                landmarks[9].x - result.landmarks[1][9].x,
-                landmarks[9].y - result.landmarks[1][9].y
+                landmarks[9].x - lm2[9].x,
+                landmarks[9].y - lm2[9].y
               );
-              if (palmDist < 0.14 && nowMs > clapCooldownUntil) {
+              swarmState.dualHandSpan += (palmDist - swarmState.dualHandSpan) * 0.2;
+
+              if (palmDist < 0.13 && nowMs > clapCooldownUntil) {
                 if (clapStartMs === 0) {
                   clapStartMs = nowMs;
-                } else if (nowMs - clapStartMs >= 600) {
+                } else if (nowMs - clapStartMs >= 550) {
                   toggleDoubleHandMode();
                   clapStartMs = 0;
                   clapCooldownUntil = nowMs + 1500;
@@ -353,16 +417,49 @@ export function useHandTracking() {
               } else {
                 clapStartMs = 0;
               }
-            } else {
+            } else if (nowMs - lastSecondHandSeenMsRef.current > SECOND_HAND_GRACE_MS) {
+              swarmState.handCount = 1;
               swarmState.secondHandDetected = false;
+              swarmState.secondLandmarks = null;
+              swarmState.secondGestureLabel = '';
               clapStartMs = 0;
             }
           } else if (nowMs - lastHandSeenMsRef.current > HAND_LOSS_GRACE_MS) {
             swarmState.handDetected = false;
+            swarmState.handCount = 0;
             swarmState.secondHandDetected = false;
             swarmState.detectedGestureLabel = '';
+            swarmState.secondGestureLabel = '';
             swarmState.landmarks = null;
+            swarmState.secondLandmarks = null;
             clapStartMs = 0;
+          }
+
+          // 2. Facial Expression AI (~9.5 Hz)
+          const faceDetector = faceLandmarkerRef.current;
+          if (swarmState.expressionEnabled && faceDetector && nowMs - lastFaceMsRef.current >= FACE_INTERVAL_MS) {
+            lastFaceMsRef.current = nowMs;
+            try {
+              const faceRes = faceDetector.detectForVideo(vid, nowMs);
+              if (faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0) {
+                const expr = classifyFaceExpression(faceRes);
+                swarmState.faceDetected = true;
+                swarmState.expression = expr.expression;
+                swarmState.expressionLabel = expr.label;
+                swarmState.expressionIntensity +=
+                  (expr.intensity - swarmState.expressionIntensity) * 0.3;
+                swarmState.faceVisor = expr.visor;
+                if (expr.expression === 'OVERDRIVE' || expr.expression === 'RADIANT_SMILE') {
+                  swarmState.qiScore += 0.08;
+                }
+              } else {
+                swarmState.faceDetected = false;
+                swarmState.faceVisor = null;
+                swarmState.expressionIntensity += (0.15 - swarmState.expressionIntensity) * 0.2;
+              }
+            } catch {
+              // Ignore transient frame errors on FaceLandmarker
+            }
           }
         }
 
@@ -388,6 +485,8 @@ export function useHandTracking() {
       stopTracking(false);
       landmarkerRef.current?.close();
       landmarkerRef.current = null;
+      faceLandmarkerRef.current?.close();
+      faceLandmarkerRef.current = null;
     };
   }, [stopTracking]);
 

@@ -88,7 +88,7 @@ export function writeSwordMatrix(
 
 /**
  * Computes the desired target position & orientation for sword `i` of `count`.
- * Mutates `out` in-place to stay allocation-free inside useFrame.
+ * Supports automatic dual-hand splitting, plasma ribbon bridging, and expression modulation.
  */
 export function computeFormationTarget(
   mode: GestureMode,
@@ -106,8 +106,29 @@ export function computeFormationTarget(
   out: FormationTarget
 ): void {
   const ratio = i / Math.max(count - 1, 1);
+  const dualActive =
+    swarmState.doubleHandMode || (swarmState.autoDualSplit && swarmState.secondHandDetected);
+  const exprSpeed =
+    swarmState.expression === 'OVERDRIVE'
+      ? 1.45
+      : swarmState.expression === 'FIERCE_FOCUS'
+        ? 1.25
+        : 1.0;
+  const exprRadius =
+    swarmState.expression === 'AWAKEN'
+      ? 1.16
+      : swarmState.expression === 'OVERDRIVE'
+        ? 1.08
+        : swarmState.expression === 'FIERCE_FOCUS'
+          ? 0.9
+          : 1.0;
+  const t = time * exprSpeed;
 
-  if (swarmState.doubleHandMode && i % 2 === 1) {
+  const primaryX = handX;
+  const primaryY = handY;
+  const primaryZ = handZ;
+
+  if (dualActive && i % 2 === 1 && !(mode === 'INDEX_RIBBON' && swarmState.secondHandDetected)) {
     handX = swarmState.secondHandDetected ? swarmState.secondHandX : -handX;
     handY = swarmState.secondHandDetected ? swarmState.secondHandY : handY;
     handZ = swarmState.secondHandDetected ? swarmState.secondHandZ : handZ;
@@ -115,39 +136,35 @@ export function computeFormationTarget(
 
   switch (mode) {
     case 'MOHIT_SEAL': {
-      // Mohit's Sovereign Name Seal: 78% of swords form glowing "MOHIT",
-      // 22% form a rotating celestial guardian halo around the name.
       const letterCutoff = Math.floor(count * 0.78);
       if (i < letterCutoff) {
         const tableIdx = Math.floor((i / Math.max(letterCutoff, 1)) * MOHIT_NAME_SAMPLES.length);
         const sample = MOHIT_NAME_SAMPLES[Math.min(tableIdx, MOHIT_NAME_SAMPLES.length - 1)];
         const jitterX = (seed - 0.5) * 0.24;
-        const jitterY = ((seed * 7.3) % 1 - 0.5) * 0.24;
-        const waveZ = Math.sin(time * 2.1 + sample.x * 0.45 + seed * 6.28) * 0.35;
+        const jitterY = (((seed * 7.3) % 1) - 0.5) * 0.24;
+        const waveZ = Math.sin(t * 2.1 + sample.x * 0.45 + seed * 6.28) * 0.35;
 
-        out.tx = handX * 0.32 + sample.x + jitterX;
-        out.ty = handY * 0.32 + sample.y + jitterY + Math.sin(time * 1.4 + sample.x * 0.3) * 0.12;
-        out.tz = handZ * 0.25 + waveZ;
+        out.tx = primaryX * 0.32 + sample.x * exprRadius + jitterX;
+        out.ty = primaryY * 0.32 + sample.y * exprRadius + jitterY + Math.sin(t * 1.4 + sample.x * 0.3) * 0.12;
+        out.tz = primaryZ * 0.25 + waveZ;
 
-        // Point swords dynamically along letter stroke tangent
         out.dx = sample.dx;
         out.dy = sample.dy;
-        out.dz = Math.cos(time * 2.0 + seed * 6.28) * 0.18;
+        out.dz = Math.cos(t * 2.0 + seed * 6.28) * 0.18;
         out.orientWeight = 0.94;
       } else {
-        // Orbiting elliptical guardian ring framing "MOHIT"
         const haloIdx = i - letterCutoff;
         const haloTotal = Math.max(1, count - letterCutoff);
         const haloRatio = haloIdx / haloTotal;
         const ringLayer = haloIdx % 2;
-        const spin = ringLayer === 0 ? time * 0.55 : -time * 0.72;
+        const spin = ringLayer === 0 ? t * 0.55 : -t * 0.72;
         const theta = haloRatio * Math.PI * 2 + spin;
-        const rx = ringLayer === 0 ? 8.8 : 9.6;
-        const ry = ringLayer === 0 ? 3.9 : 4.5;
+        const rx = (ringLayer === 0 ? 8.8 : 9.6) * exprRadius;
+        const ry = (ringLayer === 0 ? 3.9 : 4.5) * exprRadius;
 
         out.tx = handX * 0.32 + Math.cos(theta) * rx;
         out.ty = handY * 0.32 + Math.sin(theta) * ry;
-        out.tz = handZ * 0.25 + Math.sin(theta * 3.0 + time) * 0.7;
+        out.tz = handZ * 0.25 + Math.sin(theta * 3.0 + t) * 0.7;
 
         out.dx = -Math.sin(theta) * rx;
         out.dy = Math.cos(theta) * ry;
@@ -158,19 +175,20 @@ export function computeFormationTarget(
     }
 
     case 'PALM_LOTUS': {
-      const cx = handX * 0.45;
-      const cy = handY * 0.45;
+      const cx = handX * 0.55;
+      const cy = handY * 0.55;
       const cz = handZ * 0.35;
       const yNorm = 1 - 2 * ratio;
       const radiusAtY = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
-      const theta = i * GOLDEN_ANGLE + time * 0.18;
+      const theta = i * GOLDEN_ANGLE + t * 0.22;
 
       const rx = Math.cos(theta) * radiusAtY;
       const ry = yNorm;
       const rz = Math.sin(theta) * radiusAtY;
 
-      const pulse = Math.sin(time * 2.2 + seed * 6.28318) * 0.18;
-      const sphereRadius = 1.4 + Math.pow(seed, 0.65) * 3.6 + pulse;
+      const pulse = Math.sin(t * 2.2 + seed * 6.28318) * 0.18;
+      const dualScale = dualActive ? 0.78 : 1.0;
+      const sphereRadius = (1.4 + Math.pow(seed, 0.65) * 3.6 + pulse) * dualScale * exprRadius;
 
       out.tx = cx + rx * sphereRadius;
       out.ty = cy + ry * sphereRadius;
@@ -189,12 +207,12 @@ export function computeFormationTarget(
       const idx1 = Math.min(trailLen - 1, idx0 + 1);
       const frac = trailFloat - idx0;
 
-      const bx = trailX[idx0] + (trailX[idx1] - trailX[idx0]) * frac;
-      const by = trailY[idx0] + (trailY[idx1] - trailY[idx0]) * frac;
-      const bz = trailZ[idx0] + (trailZ[idx1] - trailZ[idx0]) * frac;
+      const bx = dualActive && i % 2 === 1 ? handX : trailX[idx0] + (trailX[idx1] - trailX[idx0]) * frac;
+      const by = dualActive && i % 2 === 1 ? handY : trailY[idx0] + (trailY[idx1] - trailY[idx0]) * frac;
+      const bz = dualActive && i % 2 === 1 ? handZ : trailZ[idx0] + (trailZ[idx1] - trailZ[idx0]) * frac;
 
-      const ringRadius = 1.5 + ratio * 4.6;
-      const vortexAngle = ratio * 18.0 + time * 2.6 + seed * 6.28318;
+      const ringRadius = (1.5 + ratio * 4.6) * (dualActive ? 0.76 : 1.0) * exprRadius;
+      const vortexAngle = ratio * 18.0 + t * 2.6 + seed * 6.28318;
       const cosV = Math.cos(vortexAngle);
       const sinV = Math.sin(vortexAngle);
 
@@ -210,36 +228,60 @@ export function computeFormationTarget(
     }
 
     case 'INDEX_RIBBON': {
-      const dir = swarmState.ribbonDirection;
-      const xSpan = (ratio - 0.5) * 24.0 * dir;
-      const wavePhase = xSpan * 0.45 - time * 3.2 * dir + handX * 0.35;
-      const primaryWave = Math.sin(wavePhase) * (1.4 + Math.abs(handX) * 0.15);
-      const secondaryWave = Math.cos(xSpan * 0.25 + time * 1.8) * 0.55;
+      if (swarmState.secondHandDetected) {
+        // Dual-Hand Plasma Bridge: ribbon stretches directly between Hand 1 and Hand 2
+        const x2 = swarmState.secondHandX;
+        const y2 = swarmState.secondHandY;
+        const z2 = swarmState.secondHandZ;
+        const dxSpan = x2 - primaryX;
+        const dySpan = y2 - primaryY;
+        const spanLen = Math.hypot(dxSpan, dySpan) || 1;
+        const nx = -dySpan / spanLen;
+        const ny = dxSpan / spanLen;
 
-      const edgeSpread = (seed - 0.5) * 2.6;
-      const spineTightness = seed < 0.45 ? 0.35 : 1.0;
+        const wave = Math.sin(ratio * Math.PI * 3.0 - t * 4.2) * (0.95 + Math.sin(ratio * Math.PI) * 0.65);
+        const spread = (seed - 0.5) * 1.3;
 
-      out.tx = xSpan + handX * 0.25;
-      out.ty = handY * 0.55 + primaryWave + secondaryWave + edgeSpread * spineTightness;
-      out.tz = handZ * 0.3 + Math.sin(wavePhase * 0.7 + seed * 6.28) * 0.9;
+        out.tx = primaryX + dxSpan * ratio + nx * (wave + spread);
+        out.ty = primaryY + dySpan * ratio + ny * (wave + spread);
+        out.tz = primaryZ + (z2 - primaryZ) * ratio + Math.cos(ratio * Math.PI * 3.0 - t * 3.5) * 0.85;
 
-      const slope = Math.cos(wavePhase) * 0.65;
-      out.dx = dir;
-      out.dy = slope * dir;
-      out.dz = 0;
-      out.orientWeight = 0.55;
+        out.dx = dxSpan / spanLen;
+        out.dy = dySpan / spanLen;
+        out.dz = 0;
+        out.orientWeight = 0.68;
+      } else {
+        const dir = swarmState.ribbonDirection;
+        const xSpan = (ratio - 0.5) * 24.0 * dir;
+        const wavePhase = xSpan * 0.45 - t * 3.2 * dir + handX * 0.35;
+        const primaryWave = Math.sin(wavePhase) * (1.4 + Math.abs(handX) * 0.15) * exprRadius;
+        const secondaryWave = Math.cos(xSpan * 0.25 + t * 1.8) * 0.55;
+
+        const edgeSpread = (seed - 0.5) * 2.6;
+        const spineTightness = seed < 0.45 ? 0.35 : 1.0;
+
+        out.tx = xSpan + handX * 0.25;
+        out.ty = handY * 0.55 + primaryWave + secondaryWave + edgeSpread * spineTightness;
+        out.tz = handZ * 0.3 + Math.sin(wavePhase * 0.7 + seed * 6.28) * 0.9;
+
+        const slope = Math.cos(wavePhase) * 0.65;
+        out.dx = dir;
+        out.dy = slope * dir;
+        out.dz = 0;
+        out.orientWeight = 0.55;
+      }
       break;
     }
 
     case 'FIST_VORTEX': {
-      const cx = handX * 0.55;
-      const cy = handY * 0.55;
+      const cx = handX * 0.65;
+      const cy = handY * 0.65;
       const yNorm = 1 - 2 * ratio;
       const radiusAtY = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
       const bandOffset = Math.sin(yNorm * Math.PI * 2.0) * 0.85;
-      const theta = i * GOLDEN_ANGLE + time * 2.2 + bandOffset;
+      const theta = i * GOLDEN_ANGLE + t * 2.2 + bandOffset;
 
-      const shellRadius = 3.2 + (seed - 0.5) * 0.18;
+      const shellRadius = (3.2 + (seed - 0.5) * 0.18) * (dualActive ? 0.72 : 1.0) * exprRadius;
       const rx = Math.cos(theta) * radiusAtY;
       const rz = Math.sin(theta) * radiusAtY;
 
@@ -255,10 +297,10 @@ export function computeFormationTarget(
     }
 
     case 'SWORD_ARRAY': {
-      const cx = handX * 0.35;
-      const angle = i * GOLDEN_ANGLE + time * 0.12;
-      const radial = 0.9 + Math.sqrt(ratio) * 16.5;
-      const hover = Math.sin(time * 2.2 + seed * 18.0) * 0.45;
+      const cx = handX * 0.4;
+      const angle = i * GOLDEN_ANGLE + t * 0.14;
+      const radial = (0.9 + Math.sqrt(ratio) * 16.5) * exprRadius;
+      const hover = Math.sin(t * 2.2 + seed * 18.0) * 0.45;
 
       out.tx = cx + Math.cos(angle) * radial;
       out.ty = -4.5 + seed * 9.2 + hover;
@@ -272,7 +314,7 @@ export function computeFormationTarget(
     }
 
     case 'SOVEREIGN_BLADE': {
-      const sway = Math.sin(time * 1.4) * 0.12;
+      const sway = Math.sin(t * 1.4) * 0.12;
       let lx = 0;
       let ly = 0;
       let lz = 0;
@@ -298,8 +340,9 @@ export function computeFormationTarget(
 
       const cosS = Math.cos(sway);
       const sinS = Math.sin(sway);
-      out.tx = handX * 0.75 + lx * cosS - ly * sinS;
-      out.ty = handY * 0.75 + lx * sinS + ly * cosS;
+      const bladeScale = dualActive ? 0.78 : 1.0;
+      out.tx = handX * 0.75 + (lx * cosS - ly * sinS) * bladeScale * exprRadius;
+      out.ty = handY * 0.75 + (lx * sinS + ly * cosS) * bladeScale * exprRadius;
       out.tz = handZ * 0.6 + lz;
 
       out.dx = -sinS;
@@ -312,9 +355,9 @@ export function computeFormationTarget(
     case 'TORNADO_PILLAR': {
       const heightRatio = ratio;
       const y = -5.5 + heightRatio * 11.5;
-      const radius = 0.6 + Math.pow(heightRatio, 1.35) * 4.2 + seed * 0.35;
+      const radius = (0.6 + Math.pow(heightRatio, 1.35) * 4.2 + seed * 0.35) * (dualActive ? 0.74 : 1.0) * exprRadius;
       const spinSpeed = 3.8 - heightRatio * 1.4;
-      const angle = heightRatio * Math.PI * 10.0 - time * spinSpeed + seed * 1.2;
+      const angle = heightRatio * Math.PI * 10.0 - t * spinSpeed + seed * 1.2;
 
       const tx = Math.cos(angle) * radius;
       const tz = Math.sin(angle) * radius;
@@ -336,9 +379,9 @@ export function computeFormationTarget(
       const ringRatio = (ringIdx + 0.45) / ringCount;
       const spinDir = ringIdx % 2 === 0 ? 1 : -1;
       const spinSpeed = (0.7 + (ringCount - ringIdx) * 0.28) * spinDir;
-      const theta = ratio * Math.PI * 2 * 13 + time * spinSpeed;
+      const theta = ratio * Math.PI * 2 * 13 + t * spinSpeed;
       const phi = ringRatio * (Math.PI * 0.48);
-      const radius = 5.4 + Math.sin(time * 2.0 + ringIdx) * 0.18;
+      const radius = (5.4 + Math.sin(t * 2.0 + ringIdx) * 0.18) * (dualActive ? 0.75 : 1.0) * exprRadius;
 
       const sinPhi = Math.sin(phi);
       const lx = Math.cos(theta) * sinPhi * radius;
@@ -360,8 +403,8 @@ export function computeFormationTarget(
       const orbitCount = 6;
       const orbitIdx = i % orbitCount;
       const orbitPhase = (orbitIdx / orbitCount) * Math.PI * 2;
-      const ringRadius = 2.6 + (orbitIdx % 3) * 1.1;
-      const angle = ratio * Math.PI * 2 * 11 + time * (1.2 + orbitIdx * 0.22) * (orbitIdx % 2 === 0 ? 1 : -1);
+      const ringRadius = (2.6 + (orbitIdx % 3) * 1.1) * (dualActive ? 0.76 : 1.0) * exprRadius;
+      const angle = ratio * Math.PI * 2 * 11 + t * (1.2 + orbitIdx * 0.22) * (orbitIdx % 2 === 0 ? 1 : -1);
 
       const cx = Math.cos(angle) * ringRadius;
       const cy = Math.sin(angle) * ringRadius;
@@ -369,8 +412,8 @@ export function computeFormationTarget(
       const tx0 = -Math.sin(angle);
       const ty0 = Math.cos(angle);
 
-      const tiltX = orbitPhase + time * 0.35;
-      const tiltY = orbitPhase * 0.7 - time * 0.25;
+      const tiltX = orbitPhase + t * 0.35;
+      const tiltY = orbitPhase * 0.7 - t * 0.25;
       const cosX = Math.cos(tiltX);
       const sinX = Math.sin(tiltX);
       const cosY = Math.cos(tiltY);
@@ -400,22 +443,21 @@ export function computeFormationTarget(
     }
 
     case 'PHOENIX_WINGS': {
-      // Twin feathered blade wings sweeping behind the hand/cursor
       const side = i % 2 === 0 ? 1 : -1;
       const span = Math.pow(ratio, 0.78);
       const featherLayer = (i % 5) / 4;
-      const flap = Math.sin(time * 2.3 - span * 2.2) * (0.55 + span * 1.35);
+      const flap = Math.sin(t * 2.3 - span * 2.2) * (0.55 + span * 1.35);
+      const wingSpan = (dualActive ? 0.72 + swarmState.dualHandSpan * 0.65 : 1.0) * exprRadius;
 
-      const wx = side * (1.1 + span * 8.6);
+      const wx = side * (1.1 + span * 8.6) * wingSpan;
       const arch = Math.sin(span * Math.PI * 0.88) * 3.8 - featherLayer * (1.2 + span * 2.1);
-      const wy = arch + flap * 0.85 - 0.6;
+      const wy = (arch + flap * 0.85 - 0.6) * wingSpan;
       const wz = -Math.abs(span) * 1.8 - featherLayer * 0.65 + (seed - 0.5) * 0.45;
 
-      out.tx = handX * 0.75 + wx;
-      out.ty = handY * 0.75 + wy;
-      out.tz = handZ * 0.5 + wz;
+      out.tx = primaryX * 0.75 + wx;
+      out.ty = primaryY * 0.75 + wy;
+      out.tz = primaryZ * 0.5 + wz;
 
-      // Feathered blades flare outward & slightly upward
       out.dx = side * (0.85 + span * 0.4);
       out.dy = 0.35 - featherLayer * 0.55 + flap * 0.15;
       out.dz = -0.25;
@@ -424,12 +466,11 @@ export function computeFormationTarget(
     }
 
     case 'GALAXY_SPIRAL': {
-      // Cosmic two-arm logarithmic spiral galaxy tilted in 3D space
       const arm = i % 2;
       const armOffset = arm * Math.PI;
-      const r = 0.45 + Math.pow(ratio, 0.72) * 8.2;
+      const r = (0.45 + Math.pow(ratio, 0.72) * 8.2) * (dualActive ? 0.78 : 1.0) * exprRadius;
       const twist = r * 0.85;
-      const spin = time * 1.35;
+      const spin = t * 1.35;
       const scatter = (seed - 0.5) * (0.45 + r * 0.14);
       const theta = armOffset + twist - spin + scatter * 0.35;
 
@@ -437,14 +478,12 @@ export function computeFormationTarget(
       const gz = Math.sin(theta) * r;
       const gy = (seed - 0.5) * (0.9 * (1.0 - ratio * 0.55));
 
-      // Tilt galaxy plane ~28 deg for dramatic 3D depth
       const tilt = 0.5;
       const cosT = Math.cos(tilt);
       const sinT = Math.sin(tilt);
       const ty = gy * cosT - gz * sinT;
       const tz = gy * sinT + gz * cosT;
 
-      // Tangent swirl direction
       const tx0 = -Math.sin(theta);
       const tz0 = Math.cos(theta);
       const rdy = -tz0 * sinT;

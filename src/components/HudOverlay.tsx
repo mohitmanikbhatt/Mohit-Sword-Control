@@ -18,6 +18,7 @@ import {
   toggleAudioMute,
   toggleCinematicOrbit,
   toggleDoubleHandMode,
+  toggleExpressionAI,
   toggleLockMode,
   toggleShowcaseMode,
   toggleZenMode,
@@ -30,18 +31,17 @@ import { WebcamPip } from './WebcamPip';
 export function HudOverlay() {
   const [, setTick] = useState(0);
   const [toastText, setToastText] = useState<string | null>(
-    `Welcome, ${OWNER_NAME} — Command the Immortal Swarm`
+    `NEURAL LINK ONLINE · ${OWNER_NAME.toUpperCase()}`
   );
   const [guideOpen, setGuideOpen] = useState(false);
   const [camAlertDismissed, setCamAlertDismissed] = useState(false);
   const { videoRef, status, aiReady, startTracking, stopTracking, errorMessage } = useHandTracking();
 
   useEffect(() => {
-    const introTimer = window.setTimeout(() => setToastText(null), 3200);
+    const introTimer = window.setTimeout(() => setToastText(null), 3000);
     return () => window.clearTimeout(introTimer);
   }, []);
 
-  // Showcase auto-cycle timer when Showcase mode is active
   useEffect(() => {
     const id = window.setInterval(() => {
       if (swarmState.showcaseMode && !swarmState.handDetected) {
@@ -55,6 +55,7 @@ export function HudOverlay() {
     let prevDouble = swarmState.doubleHandMode;
     let prevTheme = swarmState.themeId;
     let prevShowcase = swarmState.showcaseMode;
+    let prevHandCount = swarmState.handCount;
     let timer: number | undefined;
 
     const showToast = (msg: string) => {
@@ -67,15 +68,19 @@ export function HudOverlay() {
       setTick((t) => t + 1);
       if (swarmState.doubleHandMode !== prevDouble) {
         prevDouble = swarmState.doubleHandMode;
-        showToast(swarmState.doubleHandMode ? 'Double-Hand Control ON' : 'Single-Hand Control');
+        showToast(swarmState.doubleHandMode ? 'DUAL-HAND MIRROR LOCK ON' : 'SINGLE-HAND MODE');
       }
+      if (swarmState.handCount === 2 && prevHandCount !== 2) {
+        showToast('DUAL-HAND QUANTUM LINK ESTABLISHED');
+      }
+      prevHandCount = swarmState.handCount;
       if (swarmState.themeId !== prevTheme) {
         prevTheme = swarmState.themeId;
-        showToast(`Qi Element: ${QI_THEMES[swarmState.themeId].name}`);
+        showToast(`QI ELEMENT: ${QI_THEMES[swarmState.themeId].name.toUpperCase()}`);
       }
       if (swarmState.showcaseMode !== prevShowcase) {
         prevShowcase = swarmState.showcaseMode;
-        showToast(swarmState.showcaseMode ? 'Auto-Showcase ON' : 'Auto-Showcase OFF');
+        showToast(swarmState.showcaseMode ? 'AUTO-SHOWCASE ACTIVE' : 'AUTO-SHOWCASE PAUSED');
       }
     });
 
@@ -85,7 +90,6 @@ export function HudOverlay() {
     };
   }, []);
 
-  // Auto-start Qi audio on first user interaction
   useEffect(() => {
     const unlockAudio = () => {
       if (!qiAudio.isEnabled()) {
@@ -102,12 +106,10 @@ export function HudOverlay() {
     };
   }, []);
 
-  // Start webcam tracking on mount
   useEffect(() => {
     void startTracking();
   }, [startTracking]);
 
-  // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target;
@@ -135,6 +137,7 @@ export function HudOverlay() {
       else if (e.key === 'ArrowRight') cycleFormation(1);
       else if (e.key === 'ArrowLeft') cycleFormation(-1);
       else if (e.key === '0') toggleDoubleHandMode();
+      else if (k === 'f') toggleExpressionAI();
       else if (k === 'z') toggleZenMode();
       else if (k === 'x') toggleLockMode();
       else if (k === 't') cycleQiTheme();
@@ -174,7 +177,7 @@ export function HudOverlay() {
       {swarmState.zenMode ? (
         <div className="zen-exit-wrap">
           <button className="hud-btn glass-mini" onClick={toggleZenMode} title="Exit Zen Mode (Z)">
-            ✦ {OWNER_NAME} · Exit Zen (Z)
+            ✦ {OWNER_NAME} · EXIT ZEN (Z)
           </button>
         </div>
       ) : (
@@ -192,12 +195,12 @@ export function HudOverlay() {
             </div>
           )}
 
-          {/* Top Bar: Personalized Cultivator Crest + Power Dock + Webcam PiP */}
+          {/* Top Bar: Futuristic Neural Crest + Control Dock + Dual-Hand PiP */}
           <div className="hud-top">
-            <div className="glass-card crest-card">
+            <div className="glass-card holo-card crest-card">
               <div className="crest-row">
                 <div className="crest-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 36 36" width="32" height="32">
+                  <svg viewBox="0 0 36 36" width="34" height="34">
                     <circle
                       cx="18"
                       cy="18"
@@ -206,6 +209,15 @@ export function HudOverlay() {
                       stroke={theme.primaryHex}
                       strokeWidth="1.2"
                       strokeDasharray="4 3"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="11"
+                      fill="none"
+                      stroke={theme.secondaryHex}
+                      strokeWidth="0.7"
+                      opacity="0.6"
                     />
                     <path
                       d="M18 4 L20.5 20 L25 22.5 L19.5 23.5 L18 31 L16.5 23.5 L11 22.5 L15.5 20 Z"
@@ -230,33 +242,38 @@ export function HudOverlay() {
                 </div>
               </div>
 
-              <div className="crest-stats">
+              <div className="crest-stats mono-telemetry">
                 <div className="stat-chip">
                   <span
                     className={`badge-dot ${
-                      swarmState.handDetected ? '' : status === 'active' ? 'gold' : 'inactive'
+                      swarmState.handCount === 2
+                        ? ''
+                        : swarmState.handDetected
+                          ? 'gold'
+                          : 'inactive'
                     }`}
                   />
                   <span>
-                    {swarmState.handDetected
-                      ? swarmState.detectedGestureLabel || 'Hand Locked'
-                      : status === 'active'
-                        ? aiReady
-                          ? 'Cam Ready'
-                          : 'Cam + Loading AI'
-                        : status === 'loading'
-                          ? 'Opening Cam...'
-                          : 'Mouse / Keys'}
+                    {swarmState.handCount === 2
+                      ? 'HANDS 2/2 DUAL'
+                      : swarmState.handDetected
+                        ? `HAND 1/2 · ${swarmState.detectedGestureLabel}`
+                        : status === 'active'
+                          ? aiReady
+                            ? 'CAM READY'
+                            : 'BOOTING AI'
+                          : 'MOUSE/KEYS'}
                   </span>
+                </div>
+                <div className="stat-chip">
+                  <span style={{ color: theme.primaryHex }}>EXPR</span>
+                  <strong>{swarmState.expressionLabel}</strong>
                 </div>
                 <div className="stat-chip">
                   <strong>{swarmState.fps}</strong> FPS
                 </div>
                 <div className="stat-chip">
-                  <strong>{Math.floor(swarmState.qiScore)}</strong> Qi
-                </div>
-                <div className="stat-chip">
-                  <strong>{swarmState.comboCount}x</strong> Form
+                  <strong>{Math.floor(swarmState.qiScore)}</strong> QI
                 </div>
               </div>
 
@@ -282,7 +299,7 @@ export function HudOverlay() {
             </div>
 
             <div className="top-right-col">
-              <div className="glass-pill control-dock">
+              <div className="glass-pill holo-card control-dock">
                 <div className="theme-dots" title="Select Qi Element (T)">
                   {QI_THEME_ORDER.map((id) => {
                     const t = QI_THEMES[id];
@@ -306,6 +323,13 @@ export function HudOverlay() {
                 <span className="divider">|</span>
 
                 <button
+                  className={`hud-btn ${swarmState.expressionEnabled ? 'active' : ''}`}
+                  onClick={toggleExpressionAI}
+                  title="Facial Expression AI (F)"
+                >
+                  Face AI
+                </button>
+                <button
                   className={`hud-btn ${swarmState.showcaseMode ? 'active' : ''}`}
                   onClick={toggleShowcaseMode}
                   title="Auto-Showcase Formations + Orbit (S)"
@@ -320,11 +344,11 @@ export function HudOverlay() {
                   Orbit
                 </button>
                 <button
-                  className={`hud-btn ${swarmState.doubleHandMode ? 'active' : ''}`}
+                  className={`hud-btn ${swarmState.doubleHandMode || swarmState.handCount === 2 ? 'active' : ''}`}
                   onClick={toggleDoubleHandMode}
-                  title="Double-Hand Split Mode (0)"
+                  title="Double-Hand Mirror/Split Mode (0)"
                 >
-                  Dual
+                  Dual {swarmState.handCount === 2 ? '2/2' : ''}
                 </button>
                 <button
                   className={`hud-btn ${swarmState.lockMode ? 'active' : ''}`}
@@ -354,7 +378,7 @@ export function HudOverlay() {
                       void startTracking();
                     }
                   }}
-                  title="Toggle Hand-Tracking Camera"
+                  title="Toggle Hand & Face Camera"
                 >
                   {status === 'loading' ? 'Cam...' : showWebcam ? 'Cam On' : 'Cam Off'}
                 </button>
@@ -376,7 +400,7 @@ export function HudOverlay() {
 
           {/* Bottom Dock: 12 Clickable Formations + Sword Count Slider */}
           <div className="hud-bottom-stack">
-            <div className="glass-card formation-dock">
+            <div className="glass-card holo-card formation-dock">
               <div className="formation-pills">
                 {FORMATION_ORDER.map((mode) => {
                   const info = GESTURE_LABELS[mode];
@@ -397,7 +421,7 @@ export function HudOverlay() {
 
               <div className="sword-slider-row">
                 <span className="slider-hint">
-                  Drag to orbit (dbl-click / R reset) · Scroll zoom · Hand gestures · ←/→ switch
+                  2-Hand Dual Link & Face Expressions active · Drag orbit (dbl-click / R reset) · Scroll zoom
                 </span>
                 <label htmlFor="sword-count-slider" className="sword-count-label">
                   <span>Blades</span>

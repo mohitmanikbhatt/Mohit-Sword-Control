@@ -18,6 +18,14 @@ export type GestureMode =
   | 'PHOENIX_WINGS'
   | 'GALAXY_SPIRAL';
 
+export type ExpressionState =
+  | 'NEUTRAL'
+  | 'RADIANT_SMILE'
+  | 'OVERDRIVE'
+  | 'FIERCE_FOCUS'
+  | 'AWAKEN'
+  | 'CYBER_WINK';
+
 export interface GestureMeta {
   chinese: string;
   title: string;
@@ -56,7 +64,7 @@ export const GESTURE_LABELS: Record<GestureMode, GestureMeta> = {
     chinese: '能量纹龙',
     title: 'Dragon Energy Ribbon',
     shortTitle: 'Dragon Ribbon',
-    subtitle: '1 Finger Point or 4 Sideways',
+    subtitle: '1 Finger Point / 4 Sideways / Dual Bridge',
     keyHint: '3',
     gestureHint: '1 Finger / 4 Sideways',
   },
@@ -147,6 +155,17 @@ export interface LandmarkPoint {
   z: number;
 }
 
+export interface FaceVisorOverlay {
+  leftEye: LandmarkPoint;
+  rightEye: LandmarkPoint;
+  leftBrow: LandmarkPoint;
+  rightBrow: LandmarkPoint;
+  noseTip: LandmarkPoint;
+  chin: LandmarkPoint;
+  leftCheek: LandmarkPoint;
+  rightCheek: LandmarkPoint;
+}
+
 export interface CultivationRealm {
   name: string;
   chinese: string;
@@ -177,10 +196,21 @@ export interface SwarmSharedState {
   targetY: number;
   targetZ: number;
   handDetected: boolean;
+  handCount: 0 | 1 | 2;
   webcamActive: boolean;
   detectedGestureLabel: string;
+  secondGestureLabel: string;
   handVelocity: number;
   landmarks: LandmarkPoint[] | null;
+  secondLandmarks: LandmarkPoint[] | null;
+  autoDualSplit: boolean;
+  dualHandSpan: number;
+  expressionEnabled: boolean;
+  faceDetected: boolean;
+  expression: ExpressionState;
+  expressionLabel: string;
+  expressionIntensity: number;
+  faceVisor: FaceVisorOverlay | null;
   swordCount: number;
   fps: number;
   shimmerTimer: number;
@@ -208,7 +238,7 @@ export interface SwarmSharedState {
 
 /**
  * Mutable shared store read directly inside R3F's useFrame loop
- * so 30-60 Hz hand tracking & physics updates never trigger React re-renders.
+ * so 30-60 Hz hand & expression tracking never triggers React re-renders.
  */
 export const MAX_SWORDS = 2000;
 
@@ -219,10 +249,21 @@ export const swarmState: SwarmSharedState = {
   targetY: 0,
   targetZ: 0,
   handDetected: false,
+  handCount: 0,
   webcamActive: false,
   detectedGestureLabel: '',
+  secondGestureLabel: '',
   handVelocity: 0,
   landmarks: null,
+  secondLandmarks: null,
+  autoDualSplit: true,
+  dualHandSpan: 0.4,
+  expressionEnabled: true,
+  faceDetected: false,
+  expression: 'NEUTRAL',
+  expressionLabel: 'CALM FOCUS',
+  expressionIntensity: 0.15,
+  faceVisor: null,
   swordCount: 900,
   fps: 60,
   shimmerTimer: 0.4,
@@ -300,6 +341,20 @@ export function cycleQiTheme(): void {
 export function toggleDoubleHandMode(): void {
   swarmState.doubleHandMode = !swarmState.doubleHandMode;
   swarmState.shimmerTimer = 0.55;
+  notifySwarmUI();
+}
+
+export function toggleExpressionAI(): void {
+  swarmState.expressionEnabled = !swarmState.expressionEnabled;
+  if (!swarmState.expressionEnabled) {
+    swarmState.faceDetected = false;
+    swarmState.expression = 'NEUTRAL';
+    swarmState.expressionLabel = 'FACE AI OFF';
+    swarmState.expressionIntensity = 0.15;
+    swarmState.faceVisor = null;
+  } else {
+    swarmState.expressionLabel = 'SCANNING...';
+  }
   notifySwarmUI();
 }
 

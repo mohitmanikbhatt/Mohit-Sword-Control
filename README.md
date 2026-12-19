@@ -17,7 +17,9 @@ An interactive real-time 3D **Sword Qi** web experience created by **Mohit Manik
 - **Inscribed Sovereign Crest & Cultivation Progression:** Personalized **Mohit Manik Bhatt** HUD crest with live **Cultivation Realm** ranks (*Qi Condensation → Foundation Core → Golden Core → Nascent Soul → Sword Immortal → Supreme Sovereign*), FPS counter, Qi score, and rotating runic floor ring.
 - **6 Elemental Qi Themes (`[T]`):** *Jade Immortal*, *Crimson Asura*, *Celestial Thunder*, *Solar Sovereign*, *Void Amethyst*, and *Frost Lotus* — synchronized across sword shaders, magic circle, starfield, particles, cursor, and UI.
 - **Drag-to-Orbit, Scroll Zoom & Auto-Showcase (`[S]`):** Click and drag to inspect any 3D angle, scroll to zoom, step with `←`/`→`, or enable **Showcase (`S`)** and **Cinematic Orbit (`C`)**.
-- **Offline-Ready Local Hand AI:** MediaPipe `HandLandmarker` WASM and `.task` model bundled locally in `public/mediapipe/` with ~29 Hz throttled inference and One-Euro smoothing.
+- **Dual-Hand Quantum Link & Plasma Bridge:** Automatically detects both hands simultaneously (`numHands: 2`), draws dual holographic reticles + a 3D energy tether arc, splits the sword swarm across both palms, and stretches **Dragon Ribbon** directly between your hands.
+- **Futuristic Facial Expression AI (`[F]`):** Local MediaPipe `FaceLandmarker` blendshape tracking reacts live to **Smile** (*Radiant*), **Open Mouth** (*Qi Overdrive*), **Raised Brows** (*Awaken*), **Brow Focus** (*Blade Focus*), and **Wink** (*Cyber Wink*) with an AR cyber-visor overlay.
+- **Offline-Ready Neural Models & Holo Radar:** Both `hand_landmarker.task` and `face_landmarker.task` + WASM are bundled locally in `public/mediapipe/`, paired with a 3D orbital `HoloField` radar floor.
 - **Procedural Web Audio (`[A]`):** Dynamic Qi wind resonance and pentatonic formation chimes.
 
 ---
@@ -50,6 +52,7 @@ An interactive real-time 3D **Sword Qi** web experience created by **Mohit Manik
 - **`0` or Clap & Hold (`0.6s`):** Toggle Double-Hand Split Mode
 - **`X`:** Lock Scale Mode (Open Palm = Enlarge, Fist = Shrink, Pinch = Sword Gap)
 - **`A`:** Mute / Unmute Qi Audio
+- **`F`:** Toggle Facial Expression AI (`Face AI`)
 - **`G` or `?`:** Open Gestures & Controls Codex
 - **`Z`:** Toggle Zen Cinema Mode
 
