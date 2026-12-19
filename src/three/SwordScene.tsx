@@ -8,6 +8,7 @@ import { Starfield } from './Starfield';
 import { TargetCursor } from './TargetCursor';
 import { QiParticles } from './QiParticles';
 import { HoloField } from './HoloField';
+import { JarvisHoloRings } from './JarvisHoloRings';
 import { adjustCameraZoom, resetCameraView, swarmState } from '../state/swarmStore';
 import { QI_THEMES } from '../state/themes';
 
@@ -145,6 +146,7 @@ export function SwordScene() {
         <color attach="background" args={['#03070a']} />
         <CameraRig dragRef={dragRef} />
         <Starfield />
+        <JarvisHoloRings />
         <HoloField />
         <QiParticles />
         <MagicCircle />

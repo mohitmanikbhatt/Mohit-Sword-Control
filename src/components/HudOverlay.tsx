@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { qiAudio } from '../audio/qiAudio';
+import { jarvisEngine } from '../ai/jarvisEngine';
 import {
   cycleFormation,
   cycleQiTheme,
@@ -15,10 +16,13 @@ import {
   setSwordCount,
   subscribeSwarmUI,
   swarmState,
+  toggleAiPersona,
+  toggleAiVoice,
   toggleAudioMute,
   toggleCinematicOrbit,
   toggleDoubleHandMode,
   toggleExpressionAI,
+  toggleHousePartyProtocol,
   toggleLockMode,
   toggleShowcaseMode,
   toggleZenMode,
@@ -26,15 +30,18 @@ import {
 import { QI_THEME_ORDER, QI_THEMES } from '../state/themes';
 import { useHandTracking } from '../tracking/useHandTracking';
 import { GestureGuideModal } from './GestureGuideModal';
+import { IronManVisorSvg } from './IronManVisorSvg';
 import { WebcamPip } from './WebcamPip';
 
 export function HudOverlay() {
   const [, setTick] = useState(0);
   const [toastText, setToastText] = useState<string | null>(
-    `NEURAL LINK ONLINE · ${OWNER_NAME.toUpperCase()}`
+    `STARK NEURAL OS · ${OWNER_NAME.toUpperCase()}`
   );
   const [guideOpen, setGuideOpen] = useState(false);
+  const [cmdInput, setCmdInput] = useState('');
   const [camAlertDismissed, setCamAlertDismissed] = useState(false);
+  const bootedRef = useRef(false);
   const { videoRef, status, aiReady, startTracking, stopTracking, errorMessage } = useHandTracking();
 
   useEffect(() => {
@@ -47,7 +54,7 @@ export function HudOverlay() {
       if (swarmState.showcaseMode && !swarmState.handDetected) {
         cycleFormation(1);
       }
-    }, 5500);
+    }, 5200);
     return () => window.clearInterval(id);
   }, []);
 
@@ -56,6 +63,7 @@ export function HudOverlay() {
     let prevTheme = swarmState.themeId;
     let prevShowcase = swarmState.showcaseMode;
     let prevHandCount = swarmState.handCount;
+    let prevMode = swarmState.mode;
     let timer: number | undefined;
 
     const showToast = (msg: string) => {
@@ -72,15 +80,30 @@ export function HudOverlay() {
       }
       if (swarmState.handCount === 2 && prevHandCount !== 2) {
         showToast('DUAL-HAND QUANTUM LINK ESTABLISHED');
+        jarvisEngine.speak(
+          swarmState.aiPersona === 'JARVIS'
+            ? 'Dual-hand telemetry synchronized, Mr. Bhatt.'
+            : 'Both hands locked, Boss.'
+        );
       }
       prevHandCount = swarmState.handCount;
+      if (swarmState.mode !== prevMode) {
+        prevMode = swarmState.mode;
+        if (swarmState.mode === 'ARC_REACTOR') {
+          jarvisEngine.speak('Arc Reactor core online.');
+        } else if (swarmState.mode === 'STARK_ARMORY') {
+          jarvisEngine.speak('Mark 85 gyro armory deployed.');
+        } else if (swarmState.mode === 'MOHIT_SEAL') {
+          jarvisEngine.speak('Mohit Sovereign Seal engaged.');
+        }
+      }
       if (swarmState.themeId !== prevTheme) {
         prevTheme = swarmState.themeId;
-        showToast(`QI ELEMENT: ${QI_THEMES[swarmState.themeId].name.toUpperCase()}`);
+        showToast(`SUIT MATRIX: ${QI_THEMES[swarmState.themeId].name.toUpperCase()}`);
       }
       if (swarmState.showcaseMode !== prevShowcase) {
         prevShowcase = swarmState.showcaseMode;
-        showToast(swarmState.showcaseMode ? 'AUTO-SHOWCASE ACTIVE' : 'AUTO-SHOWCASE PAUSED');
+        showToast(swarmState.showcaseMode ? 'HOUSE PARTY / SHOWCASE ACTIVE' : 'SHOWCASE PAUSED');
       }
     });
 
@@ -91,18 +114,22 @@ export function HudOverlay() {
   }, []);
 
   useEffect(() => {
-    const unlockAudio = () => {
+    const unlockAudioAndVoice = () => {
       if (!qiAudio.isEnabled()) {
         qiAudio.start();
       }
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
+      if (!bootedRef.current) {
+        bootedRef.current = true;
+        jarvisEngine.announceBoot();
+      }
+      window.removeEventListener('pointerdown', unlockAudioAndVoice);
+      window.removeEventListener('keydown', unlockAudioAndVoice);
     };
-    window.addEventListener('pointerdown', unlockAudio);
-    window.addEventListener('keydown', unlockAudio);
+    window.addEventListener('pointerdown', unlockAudioAndVoice);
+    window.addEventListener('keydown', unlockAudioAndVoice);
     return () => {
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('pointerdown', unlockAudioAndVoice);
+      window.removeEventListener('keydown', unlockAudioAndVoice);
     };
   }, []);
 
@@ -123,6 +150,8 @@ export function HudOverlay() {
 
       const k = e.key.toLowerCase();
       if (k === 'm') setSwarmMode('MOHIT_SEAL');
+      else if (k === 'k') setSwarmMode('ARC_REACTOR');
+      else if (k === 'l') setSwarmMode('STARK_ARMORY');
       else if (e.key === '1') setSwarmMode('PALM_LOTUS');
       else if (e.key === '2') setSwarmMode('SWORD_FOLLOW');
       else if (e.key === '3') setSwarmMode('INDEX_RIBBON');
@@ -138,7 +167,25 @@ export function HudOverlay() {
       else if (e.key === 'ArrowLeft') cycleFormation(-1);
       else if (e.key === '0') toggleDoubleHandMode();
       else if (k === 'f') toggleExpressionAI();
-      else if (k === 'z') toggleZenMode();
+      else if (k === 'j') {
+        const next = toggleAiPersona();
+        jarvisEngine.speak(
+          next === 'JARVIS'
+            ? 'J.A.R.V.I.S. active, Mr. Bhatt.'
+            : 'F.R.I.D.A.Y. online, Boss.',
+          true
+        );
+      } else if (k === 'v') {
+        jarvisEngine.toggleVoiceCommands();
+      } else if (k === 'h') {
+        toggleHousePartyProtocol();
+        jarvisEngine.speak(
+          swarmState.housePartyMode
+            ? 'House Party Protocol engaged. All suits airborne.'
+            : 'Standing down House Party Protocol.',
+          true
+        );
+      } else if (k === 'z') toggleZenMode();
       else if (k === 'x') toggleLockMode();
       else if (k === 't') cycleQiTheme();
       else if (k === 'c') toggleCinematicOrbit();
@@ -157,10 +204,21 @@ export function HudOverlay() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const handleCommandSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!cmdInput.trim()) return;
+    jarvisEngine.executeCommand(cmdInput);
+    setCmdInput('');
+  };
+
   const theme = QI_THEMES[swarmState.themeId];
   const activeInfo = GESTURE_LABELS[swarmState.mode] ?? GESTURE_LABELS.MOHIT_SEAL;
   const realm = getCultivationRealm(swarmState.qiScore);
   const showWebcam = !swarmState.zenMode && (swarmState.webcamActive || status === 'active');
+  const reactorPower = Math.min(
+    100,
+    Math.round(35 + swarmState.expressionIntensity * 35 + Math.min(swarmState.avgSpeed * 2.2, 30))
+  );
 
   return (
     <div
@@ -174,6 +232,12 @@ export function HudOverlay() {
         } as React.CSSProperties
       }
     >
+      <IronManVisorSvg
+        theme={theme}
+        aiSpeaking={swarmState.aiSpeaking}
+        houseParty={swarmState.housePartyMode}
+      />
+
       {swarmState.zenMode ? (
         <div className="zen-exit-wrap">
           <button className="hud-btn glass-mini" onClick={toggleZenMode} title="Exit Zen Mode (Z)">
@@ -195,12 +259,12 @@ export function HudOverlay() {
             </div>
           )}
 
-          {/* Top Bar: Futuristic Neural Crest + Control Dock + Dual-Hand PiP */}
+          {/* Top Bar: Stark AI Biometric Crest + Tactical Control Dock + Dual-Hand PiP */}
           <div className="hud-top">
             <div className="glass-card holo-card crest-card">
               <div className="crest-row">
                 <div className="crest-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 36 36" width="34" height="34">
+                  <svg viewBox="0 0 36 36" width="36" height="36">
                     <circle
                       cx="18"
                       cy="18"
@@ -210,27 +274,38 @@ export function HudOverlay() {
                       strokeWidth="1.2"
                       strokeDasharray="4 3"
                     />
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r="11"
+                    <polygon
+                      points="18,6 28,24 8,24"
                       fill="none"
                       stroke={theme.secondaryHex}
-                      strokeWidth="0.7"
-                      opacity="0.6"
+                      strokeWidth="1.1"
+                      opacity="0.8"
                     />
                     <path
-                      d="M18 4 L20.5 20 L25 22.5 L19.5 23.5 L18 31 L16.5 23.5 L11 22.5 L15.5 20 Z"
-                      fill={theme.secondaryHex}
+                      d="M18 5 L20.2 19.5 L24 22 L19.2 23 L18 30 L16.8 23 L12 22 L15.8 19.5 Z"
+                      fill={theme.primaryHex}
                     />
                   </svg>
                 </div>
                 <div className="crest-meta">
                   <div className="crest-name-row">
                     <span className="crest-name">{OWNER_NAME}</span>
-                    <span className="crest-rank">
-                      {realm.chinese} · {realm.name}
-                    </span>
+                    <span className="crest-rank">{realm.name}</span>
+                    <button
+                      className={`ai-pill-btn ${swarmState.aiPersona === 'JARVIS' ? 'jarvis' : 'friday'}`}
+                      onClick={() => {
+                        const next = toggleAiPersona();
+                        jarvisEngine.speak(
+                          next === 'JARVIS'
+                            ? 'J.A.R.V.I.S. active, Mr. Bhatt.'
+                            : 'F.R.I.D.A.Y. online, Boss.',
+                          true
+                        );
+                      }}
+                      title="Switch between J.A.R.V.I.S. and F.R.I.D.A.Y. (Key J)"
+                    >
+                      {swarmState.aiPersona === 'JARVIS' ? 'J.A.R.V.I.S.' : 'F.R.I.D.A.Y.'}
+                    </button>
                   </div>
                   <div className="crest-sub">
                     <span>{OWNER_TITLE}</span>
@@ -241,6 +316,47 @@ export function HudOverlay() {
                   </div>
                 </div>
               </div>
+
+              {/* AI Voice Waveform & Status Log */}
+              <div className="ai-comm-bar">
+                <div className={`ai-wave ${swarmState.aiSpeaking || swarmState.micListening ? 'active' : ''}`}>
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <span className="ai-log-text">{swarmState.aiLog}</span>
+                <button
+                  className={`hud-btn mini-btn ${swarmState.voiceEnabled ? 'active' : ''}`}
+                  onClick={toggleAiVoice}
+                  title="Toggle AI Voice Speech Output"
+                >
+                  {swarmState.voiceEnabled ? 'TTS On' : 'TTS Off'}
+                </button>
+              </div>
+
+              {/* Command Input + Mic */}
+              <form className="ai-cmd-form" onSubmit={handleCommandSubmit}>
+                <input
+                  type="text"
+                  className="ai-cmd-input"
+                  value={cmdInput}
+                  onChange={(e) => setCmdInput(e.target.value)}
+                  placeholder={`Ask ${swarmState.aiPersona}: "arc core", "house party", "mark 85"...`}
+                />
+                <button type="submit" className="hud-btn mini-btn active">
+                  Run
+                </button>
+                <button
+                  type="button"
+                  className={`hud-btn mini-btn ${swarmState.micListening ? 'active mic-live' : ''}`}
+                  onClick={() => jarvisEngine.toggleVoiceCommands()}
+                  title="Voice Command Mic (Key V)"
+                >
+                  {swarmState.micListening ? 'Mic Live' : 'Mic (V)'}
+                </button>
+              </form>
 
               <div className="crest-stats mono-telemetry">
                 <div className="stat-chip">
@@ -260,20 +376,21 @@ export function HudOverlay() {
                         ? `HAND 1/2 · ${swarmState.detectedGestureLabel}`
                         : status === 'active'
                           ? aiReady
-                            ? 'CAM READY'
+                            ? 'OPTICS READY'
                             : 'BOOTING AI'
-                          : 'MOUSE/KEYS'}
+                          : 'MANUAL'}
                   </span>
                 </div>
                 <div className="stat-chip">
-                  <span style={{ color: theme.primaryHex }}>EXPR</span>
+                  <span style={{ color: theme.primaryHex }}>BIO</span>
                   <strong>{swarmState.expressionLabel}</strong>
                 </div>
                 <div className="stat-chip">
-                  <strong>{swarmState.fps}</strong> FPS
+                  <span style={{ color: theme.secondaryHex }}>CORE</span>
+                  <strong>{reactorPower}%</strong>
                 </div>
                 <div className="stat-chip">
-                  <strong>{Math.floor(swarmState.qiScore)}</strong> QI
+                  <strong>{swarmState.fps}</strong> FPS
                 </div>
               </div>
 
@@ -300,7 +417,7 @@ export function HudOverlay() {
 
             <div className="top-right-col">
               <div className="glass-pill holo-card control-dock">
-                <div className="theme-dots" title="Select Qi Element (T)">
+                <div className="theme-dots" title="Select Suit Matrix Theme (T)">
                   {QI_THEME_ORDER.map((id) => {
                     const t = QI_THEMES[id];
                     const active = swarmState.themeId === id;
@@ -322,6 +439,21 @@ export function HudOverlay() {
 
                 <span className="divider">|</span>
 
+                <button
+                  className={`hud-btn ${swarmState.housePartyMode ? 'active' : ''}`}
+                  onClick={() => {
+                    toggleHousePartyProtocol();
+                    jarvisEngine.speak(
+                      swarmState.housePartyMode
+                        ? 'House Party Protocol engaged. All suits airborne.'
+                        : 'Standing down House Party Protocol.',
+                      true
+                    );
+                  }}
+                  title="House Party Protocol (Key H)"
+                >
+                  House Party
+                </button>
                 <button
                   className={`hud-btn ${swarmState.expressionEnabled ? 'active' : ''}`}
                   onClick={toggleExpressionAI}
@@ -364,9 +496,9 @@ export function HudOverlay() {
                     toggleAudioMute();
                     qiAudio.syncMute();
                   }}
-                  title="Toggle Qi Audio (A)"
+                  title="Toggle Ambient Synth (A)"
                 >
-                  {swarmState.audioMuted ? 'Muted' : 'Sound'}
+                  {swarmState.audioMuted ? 'Muted' : 'Synth'}
                 </button>
                 <button
                   className={`hud-btn ${showWebcam ? 'active' : ''}`}
@@ -378,16 +510,16 @@ export function HudOverlay() {
                       void startTracking();
                     }
                   }}
-                  title="Toggle Hand & Face Camera"
+                  title="Toggle Hand & Face Optics"
                 >
                   {status === 'loading' ? 'Cam...' : showWebcam ? 'Cam On' : 'Cam Off'}
                 </button>
                 <button
                   className="hud-btn"
                   onClick={() => setGuideOpen(true)}
-                  title="Gestures & Controls Codex (G)"
+                  title="Stark Codex & Commands (G)"
                 >
-                  ? Guide
+                  ? Codex
                 </button>
                 <button className="hud-btn" onClick={toggleZenMode} title="Zen Cinema Mode (Z)">
                   Zen
@@ -398,7 +530,7 @@ export function HudOverlay() {
             </div>
           </div>
 
-          {/* Bottom Dock: 12 Clickable Formations + Sword Count Slider */}
+          {/* Bottom Dock: 14 Clickable Formations + Nano-Blade Count Slider */}
           <div className="hud-bottom-stack">
             <div className="glass-card holo-card formation-dock">
               <div className="formation-pills">
@@ -421,10 +553,10 @@ export function HudOverlay() {
 
               <div className="sword-slider-row">
                 <span className="slider-hint">
-                  2-Hand Dual Link & Face Expressions active · Drag orbit (dbl-click / R reset) · Scroll zoom
+                  Say or type "Arc Core", "House Party", "Mark 85" · Drag orbit (dbl-click / R reset) · Scroll zoom
                 </span>
                 <label htmlFor="sword-count-slider" className="sword-count-label">
-                  <span>Blades</span>
+                  <span>Nano-Blades</span>
                   <input
                     id="sword-count-slider"
                     type="range"

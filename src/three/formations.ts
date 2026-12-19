@@ -174,6 +174,99 @@ export function computeFormationTarget(
       break;
     }
 
+    case 'ARC_REACTOR': {
+      // Stark Mark LXXXV Arc Reactor: glowing triangular palladium frame + dual turbine coils + plasma core
+      if (ratio < 0.34) {
+        // Triangular Stark Core Frame (inverted equilateral triangle)
+        const triRatio = ratio / 0.34;
+        const sideIdx = Math.floor(triRatio * 3) % 3;
+        const localT = (triRatio * 3) % 1;
+        const rTri = 4.6 * exprRadius;
+        const angles = [-Math.PI / 2 - Math.PI / 3, -Math.PI / 2 + Math.PI / 3, Math.PI / 2];
+        const a0 = angles[sideIdx];
+        const a1 = angles[(sideIdx + 1) % 3];
+        const x0 = Math.cos(a0) * rTri;
+        const y0 = Math.sin(a0) * rTri;
+        const x1 = Math.cos(a1) * rTri;
+        const y1 = Math.sin(a1) * rTri;
+        const thick = (seed - 0.5) * 0.45;
+
+        out.tx = primaryX * 0.55 + x0 + (x1 - x0) * localT + thick;
+        out.ty = primaryY * 0.55 + y0 + (y1 - y0) * localT + thick * 0.5;
+        out.tz = primaryZ * 0.4 + Math.sin(t * 2.5 + seed * 6.28) * 0.25;
+        out.dx = x1 - x0;
+        out.dy = y1 - y0;
+        out.dz = 0;
+        out.orientWeight = 0.94;
+      } else if (ratio < 0.78) {
+        // Counter-rotating concentric Arc Turbine coils
+        const coilRatio = (ratio - 0.34) / 0.44;
+        const ring = i % 2;
+        const radius = (ring === 0 ? 5.8 : 3.15) * exprRadius + (seed - 0.5) * 0.35;
+        const spin = ring === 0 ? t * 1.15 : -t * 1.85;
+        const theta = coilRatio * Math.PI * 2 * 10 + spin;
+
+        out.tx = handX * 0.55 + Math.cos(theta) * radius;
+        out.ty = handY * 0.55 + Math.sin(theta) * radius;
+        out.tz = handZ * 0.4 + Math.sin(theta * 5.0 + t * 2.0) * 0.35;
+        out.dx = Math.cos(theta);
+        out.dy = Math.sin(theta);
+        out.dz = 0;
+        out.orientWeight = 0.92;
+      } else {
+        // Central Plasma Singularity Core
+        const coreRatio = (ratio - 0.78) / 0.22;
+        const theta = coreRatio * Math.PI * 2 * 7 - t * 3.4;
+        const r = (0.35 + seed * 1.35) * exprRadius;
+        out.tx = primaryX * 0.55 + Math.cos(theta) * r;
+        out.ty = primaryY * 0.55 + Math.sin(theta) * r;
+        out.tz = primaryZ * 0.4 + (seed - 0.5) * 0.9;
+        out.dx = -Math.sin(theta);
+        out.dy = Math.cos(theta);
+        out.dz = 0.4;
+        out.orientWeight = 0.9;
+      }
+      break;
+    }
+
+    case 'STARK_ARMORY': {
+      // Mark 85 3-Axis Gyroscopic Gimbal Sphere + Orbiting Nano-Swarm
+      const gimbalIdx = i % 3;
+      const r = (3.4 + gimbalIdx * 1.35) * (dualActive ? 0.8 : 1.0) * exprRadius;
+      const theta = ratio * Math.PI * 2 * 15 + t * (1.5 + gimbalIdx * 0.45) * (gimbalIdx % 2 === 0 ? 1 : -1);
+
+      const cx = Math.cos(theta) * r;
+      const cy = Math.sin(theta) * r;
+      const tx0 = -Math.sin(theta);
+      const ty0 = Math.cos(theta);
+
+      const tiltA = t * 0.65 + gimbalIdx * 1.047;
+      const tiltB = -t * 0.48 + gimbalIdx * 0.785;
+      const cosA = Math.cos(tiltA);
+      const sinA = Math.sin(tiltA);
+      const cosB = Math.cos(tiltB);
+      const sinB = Math.sin(tiltB);
+
+      const y1 = cy * cosA;
+      const z1 = cy * sinA;
+      const rx = cx * cosB + z1 * sinB;
+      const rz = -cx * sinB + z1 * cosB;
+
+      const dy1 = ty0 * cosA;
+      const dz1 = ty0 * sinA;
+      const rdx = tx0 * cosB + dz1 * sinB;
+      const rdz = -tx0 * sinB + dz1 * cosB;
+
+      out.tx = handX * 0.6 + rx;
+      out.ty = handY * 0.6 + y1;
+      out.tz = handZ * 0.5 + rz;
+      out.dx = rdx;
+      out.dy = dy1;
+      out.dz = rdz;
+      out.orientWeight = 0.92;
+      break;
+    }
+
     case 'PALM_LOTUS': {
       const cx = handX * 0.55;
       const cy = handY * 0.55;

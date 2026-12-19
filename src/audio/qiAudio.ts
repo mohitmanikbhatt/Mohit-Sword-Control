@@ -2,6 +2,8 @@ import { GestureMode, swarmState } from '../state/swarmStore';
 
 const MODE_PENTATONIC_HZ: Record<GestureMode, number> = {
   MOHIT_SEAL: 587.33,
+  ARC_REACTOR: 659.25,
+  STARK_ARMORY: 554.37,
   PALM_LOTUS: 523.25,
   SWORD_FOLLOW: 659.25,
   INDEX_RIBBON: 783.99,

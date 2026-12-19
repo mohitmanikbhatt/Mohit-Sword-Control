@@ -2,10 +2,14 @@ import { QI_THEME_ORDER, QiThemeId } from './themes';
 
 export const OWNER_NAME = 'Mohit Manik Bhatt';
 export const OWNER_SHORT = 'MOHIT';
-export const OWNER_TITLE = 'Sword Sovereign';
+export const OWNER_TITLE = 'Mark LXXXV Sovereign';
+
+export type AiPersona = 'JARVIS' | 'FRIDAY';
 
 export type GestureMode =
   | 'MOHIT_SEAL'
+  | 'ARC_REACTOR'
+  | 'STARK_ARMORY'
   | 'PALM_LOTUS'
   | 'SWORD_FOLLOW'
   | 'INDEX_RIBBON'
@@ -17,14 +21,6 @@ export type GestureMode =
   | 'LOTUS_ORBIT'
   | 'PHOENIX_WINGS'
   | 'GALAXY_SPIRAL';
-
-export type ExpressionState =
-  | 'NEUTRAL'
-  | 'RADIANT_SMILE'
-  | 'OVERDRIVE'
-  | 'FIERCE_FOCUS'
-  | 'AWAKEN'
-  | 'CYBER_WINK';
 
 export interface GestureMeta {
   chinese: string;
@@ -43,6 +39,22 @@ export const GESTURE_LABELS: Record<GestureMode, GestureMeta> = {
     subtitle: 'Living 3D Name Matrix + Guardian Halo',
     keyHint: 'M',
     gestureHint: 'Press M / Sovereign Crest',
+  },
+  ARC_REACTOR: {
+    chinese: '方舟核心',
+    title: 'Stark Arc Reactor Matrix',
+    shortTitle: 'Arc Core',
+    subtitle: 'Mark LXXXV Triangular Turbine Core',
+    keyHint: 'K',
+    gestureHint: 'Press K / Say "Arc Core"',
+  },
+  STARK_ARMORY: {
+    chinese: '战甲天枢',
+    title: 'Mark 85 Gyro Armory Sphere',
+    shortTitle: 'Mark 85',
+    subtitle: '3-Axis Holographic Gimbal Swarm',
+    keyHint: 'L',
+    gestureHint: 'Press L / Say "Mark 85"',
   },
   PALM_LOTUS: {
     chinese: '莲华盛放',
@@ -136,6 +148,8 @@ export const GESTURE_LABELS: Record<GestureMode, GestureMeta> = {
 
 export const FORMATION_ORDER: GestureMode[] = [
   'MOHIT_SEAL',
+  'ARC_REACTOR',
+  'STARK_ARMORY',
   'PALM_LOTUS',
   'SWORD_FOLLOW',
   'INDEX_RIBBON',
@@ -148,6 +162,14 @@ export const FORMATION_ORDER: GestureMode[] = [
   'PHOENIX_WINGS',
   'GALAXY_SPIRAL',
 ];
+
+export type ExpressionState =
+  | 'NEUTRAL'
+  | 'RADIANT_SMILE'
+  | 'OVERDRIVE'
+  | 'FIERCE_FOCUS'
+  | 'AWAKEN'
+  | 'CYBER_WINK';
 
 export interface LandmarkPoint {
   x: number;
@@ -173,12 +195,12 @@ export interface CultivationRealm {
 }
 
 export const CULTIVATION_REALMS: CultivationRealm[] = [
-  { name: 'Qi Condensation', chinese: '炼气期', minScore: 0 },
-  { name: 'Foundation Core', chinese: '筑基期', minScore: 15 },
-  { name: 'Golden Core', chinese: '金丹期', minScore: 40 },
-  { name: 'Nascent Soul', chinese: '元婴期', minScore: 80 },
-  { name: 'Sword Immortal', chinese: '剑仙境', minScore: 140 },
-  { name: 'Supreme Sovereign', chinese: '万剑至尊', minScore: 220 },
+  { name: 'Mark I Prototype', chinese: '初阶系统', minScore: 0 },
+  { name: 'Mark VII Tactical', chinese: '战术核心', minScore: 15 },
+  { name: 'Mark XLII Swarm', chinese: '纳米矩阵', minScore: 40 },
+  { name: 'Mark L Bleeding Edge', chinese: '绝境武装', minScore: 80 },
+  { name: 'Mark LXXXV Sovereign', chinese: '至尊战甲', minScore: 140 },
+  { name: 'Stark Omega Protocol', chinese: '万剑终极', minScore: 220 },
 ];
 
 export function getCultivationRealm(score: number): CultivationRealm {
@@ -192,6 +214,12 @@ export function getCultivationRealm(score: number): CultivationRealm {
 export interface SwarmSharedState {
   mode: GestureMode;
   themeId: QiThemeId;
+  aiPersona: AiPersona;
+  voiceEnabled: boolean;
+  micListening: boolean;
+  aiSpeaking: boolean;
+  aiLog: string;
+  housePartyMode: boolean;
   targetX: number;
   targetY: number;
   targetZ: number;
@@ -236,15 +264,17 @@ export interface SwarmSharedState {
   secondHandZ: number;
 }
 
-/**
- * Mutable shared store read directly inside R3F's useFrame loop
- * so 30-60 Hz hand & expression tracking never triggers React re-renders.
- */
 export const MAX_SWORDS = 2000;
 
 export const swarmState: SwarmSharedState = {
   mode: 'MOHIT_SEAL',
-  themeId: 'jade',
+  themeId: 'arc',
+  aiPersona: 'JARVIS',
+  voiceEnabled: true,
+  micListening: false,
+  aiSpeaking: false,
+  aiLog: 'J.A.R.V.I.S. MK-VII online. Awaiting directives, Mr. Bhatt.',
+  housePartyMode: false,
   targetX: 0,
   targetY: 0,
   targetZ: 0,
@@ -264,11 +294,11 @@ export const swarmState: SwarmSharedState = {
   expressionLabel: 'CALM FOCUS',
   expressionIntensity: 0.15,
   faceVisor: null,
-  swordCount: 900,
+  swordCount: 1000,
   fps: 60,
-  shimmerTimer: 0.4,
+  shimmerTimer: 0.45,
   avgSpeed: 0,
-  qiScore: 18,
+  qiScore: 22,
   comboCount: 1,
   doubleHandMode: false,
   zenMode: false,
@@ -336,6 +366,48 @@ export function cycleQiTheme(): void {
   const idx = QI_THEME_ORDER.indexOf(swarmState.themeId);
   const next = QI_THEME_ORDER[(idx + 1) % QI_THEME_ORDER.length];
   setQiTheme(next);
+}
+
+export function setAiPersona(persona: AiPersona): void {
+  if (swarmState.aiPersona === persona) return;
+  swarmState.aiPersona = persona;
+  swarmState.aiLog =
+    persona === 'JARVIS'
+      ? 'J.A.R.V.I.S. active. Tactical optics calibrated.'
+      : 'F.R.I.D.A.Y. online. Combat subroutines ready, Boss.';
+  notifySwarmUI();
+}
+
+export function toggleAiPersona(): AiPersona {
+  const next: AiPersona = swarmState.aiPersona === 'JARVIS' ? 'FRIDAY' : 'JARVIS';
+  setAiPersona(next);
+  return next;
+}
+
+export function toggleAiVoice(): void {
+  swarmState.voiceEnabled = !swarmState.voiceEnabled;
+  if (!swarmState.voiceEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    swarmState.aiSpeaking = false;
+  }
+  notifySwarmUI();
+}
+
+export function toggleHousePartyProtocol(): void {
+  swarmState.housePartyMode = !swarmState.housePartyMode;
+  if (swarmState.housePartyMode) {
+    swarmState.showcaseMode = true;
+    swarmState.cinematicOrbit = true;
+    swarmState.swordCount = Math.max(swarmState.swordCount, 1500);
+    swarmState.themeId = 'stark';
+    swarmState.shimmerTimer = 0.9;
+    swarmState.aiLog = 'House Party Protocol engaged. Deploying 1,500+ nano-blades.';
+  } else {
+    swarmState.showcaseMode = false;
+    swarmState.cinematicOrbit = false;
+    swarmState.aiLog = 'House Party Protocol standing down.';
+  }
+  notifySwarmUI();
 }
 
 export function toggleDoubleHandMode(): void {

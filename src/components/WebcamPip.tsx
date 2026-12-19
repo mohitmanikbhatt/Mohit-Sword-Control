@@ -64,40 +64,55 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
           ctx.clearRect(0, 0, w, h);
           const theme = QI_THEMES[swarmState.themeId];
 
-          // 1. Futuristic Cyber-Visor AR overlay on face
+          // 1. Iron Man Biometric Face-Lock Scanner Overlay
           const fv = swarmState.faceVisor;
           if (fv && swarmState.faceDetected) {
             ctx.save();
             ctx.strokeStyle = theme.primaryHex;
-            ctx.lineWidth = 1.2;
-            ctx.globalAlpha = 0.72;
+            ctx.lineWidth = 1.25;
+            ctx.globalAlpha = 0.78;
 
-            // Eye scanner reticles
+            // Eye scanner reticles + crosshairs
             for (const eye of [fv.leftEye, fv.rightEye]) {
               const ex = eye.x * w;
               const ey = eye.y * h;
               ctx.beginPath();
-              ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+              ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(ex - 9, ey);
+              ctx.lineTo(ex - 4, ey);
+              ctx.moveTo(ex + 4, ey);
+              ctx.lineTo(ex + 9, ey);
               ctx.stroke();
             }
 
-            // Cheek-to-chin cyber jawline V-bracket
-            ctx.beginPath();
-            ctx.moveTo(fv.leftCheek.x * w, fv.leftCheek.y * h);
-            ctx.lineTo(fv.chin.x * w, fv.chin.y * h);
-            ctx.lineTo(fv.rightCheek.x * w, fv.rightCheek.y * h);
-            ctx.stroke();
+            // Helmet Target Box around face bounds
+            const minX = Math.min(fv.leftCheek.x, fv.rightCheek.x) * w - 6;
+            const maxX = Math.max(fv.leftCheek.x, fv.rightCheek.x) * w + 6;
+            const minY = Math.min(fv.leftBrow.y, fv.rightBrow.y) * h - 12;
+            const maxY = fv.chin.y * h + 6;
+            const corner = 8;
 
-            // Brow telemetry bar
             ctx.strokeStyle = theme.secondaryHex;
             ctx.beginPath();
-            ctx.moveTo(fv.leftBrow.x * w, fv.leftBrow.y * h);
-            ctx.lineTo(fv.rightBrow.x * w, fv.rightBrow.y * h);
+            ctx.moveTo(minX, minY + corner);
+            ctx.lineTo(minX, minY);
+            ctx.lineTo(minX + corner, minY);
+            ctx.moveTo(maxX - corner, minY);
+            ctx.lineTo(maxX, minY);
+            ctx.lineTo(maxX, minY + corner);
+            ctx.moveTo(minX, maxY - corner);
+            ctx.lineTo(minX, maxY);
+            ctx.lineTo(minX + corner, maxY);
+            ctx.moveTo(maxX - corner, maxY);
+            ctx.lineTo(maxX, maxY);
+            ctx.lineTo(maxX, maxY - corner);
             ctx.stroke();
             ctx.restore();
           }
 
-          // 2. Both Hand Skeletons + Quantum Tether
+          // 2. Both Hand Skeletons + Quantum Energy Tether
           const lm1 = swarmState.landmarks;
           const lm2 = swarmState.secondLandmarks;
 
@@ -132,14 +147,14 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
   const handStatus = !aiReady
     ? 'BOOTING NEURAL AI...'
     : swarmState.handCount === 2
-      ? `2 HANDS · DUAL LINK`
+      ? '2 HANDS · DUAL LINK'
       : swarmState.handDetected
         ? swarmState.detectedGestureLabel || '1 HAND LOCKED'
         : 'SHOW 1 OR 2 HANDS';
 
   return (
     <div
-      className="webcam-pip holo-frame"
+      className="webcam-pip holo-card"
       style={{
         display: visible ? 'block' : 'none',
         borderColor: theme.hudBorder,
@@ -152,7 +167,7 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
         {handStatus}
       </span>
       <span className="pip-label pip-bottom" style={{ color: theme.primaryHex }}>
-        EXPR: {swarmState.expressionLabel}
+        {swarmState.faceDetected ? `BIO: ${swarmState.expressionLabel}` : `EXPR: ${swarmState.expressionLabel}`}
       </span>
     </div>
   );

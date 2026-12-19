@@ -1,12 +1,14 @@
-MOHIT MANIK BHATT — SWORD CONTROL SOVEREIGN
-===========================================
+MOHIT MANIK BHATT — SWORD CONTROL SOVEREIGN (J.A.R.V.I.S. / F.R.I.D.A.Y. EDITION)
+====================================================================================
 
-12 FORMATIONS (HOTKEYS & HAND GESTURES)
----------------------------------------
+14 NANO-BLADE FORMATIONS
+------------------------
 - [M] Mohit's Sovereign Seal      : 3D glowing "M O H I T" sword matrix + guardian halo
+- [K] Stark Arc Reactor Core      : Triangular palladium turbine core + plasma center
+- [L] Mark 85 Gyro Armory         : 3-axis holographic gimbal sphere
 - [1] Open Palm (5 fingers)       : Radial Energy Burst Sphere
 - [2] Two Fingers (Index+Middle)  : Blade Surge Vortex / Swarm Follow
-- [3] 1 Finger or 4 Sideways      : Dragon Energy Ribbon
+- [3] 1 Finger / 4 Sideways / 2H  : Dragon Energy Ribbon (bridges 2 hands automatically)
 - [4] Closed Fist                 : Woven Spiral Dragon Orb
 - [5] Rock-On / 3 Fingers         : Heaven's Sword Rain + Sovereign Magic Circle
 - [6] Lateral Fist (Sword Grip)   : Mohit's Sovereign Giant Blade
@@ -16,15 +18,18 @@ MOHIT MANIK BHATT — SWORD CONTROL SOVEREIGN
 - [Q] Shaka (Thumb+Pinky) / Q     : Twin Feathered Blade Wings
 - [E] Sword Galaxy                : Cosmic Two-Arm Spiral Nebula
 
-CONTROLS & SHORTCUTS
---------------------
+J.A.R.V.I.S. / F.R.I.D.A.Y. & CONTROLS
+--------------------------------------
+- [J]           : Switch AI Persona (J.A.R.V.I.S. <-> F.R.I.D.A.Y.)
+- [V] / Mic     : Voice Command Recognition (say "Arc Core", "House Party", "Mark 85", "Max Power", "Status")
+- [H]           : House Party Protocol (1,500+ blades + Mark 85 theme + auto-showcase + orbit)
+- [F]           : Toggle Biometric Facial Expression AI
 - Drag / Wheel  : Orbit 3D camera / Zoom in & out (dbl-click or [R] resets)
-- [S]           : Auto-Showcase mode (cycles formations + orbit)
-- [←] / [→]     : Previous / Next formation
-- [T]           : Cycle 6 Elemental Qi Themes (Jade, Asura, Thunder, Solar, Amethyst, Frost)
-- [C]           : Toggle Cinematic Auto-Orbit Camera
-- [0] / Clap    : Toggle Double-Hand Split Mode (Clap & hold 0.6s with 2 hands)
+- [S] / [←][→]  : Auto-Showcase / Step formations
+- [T]           : Cycle 8 Suit & Elemental Themes
+- [C]           : Toggle Cinematic 360° Auto-Orbit
+- [0] / Clap    : Toggle Double-Hand Mirror/Split Mode
 - [X]           : Lock Mode (Open Palm = Enlarge, Fist = Shrink, Pinch = Gap)
-- [A]           : Mute / Unmute Web Audio Qi Synthesizer
-- [G] or [?]    : Open Gestures & Controls Codex
+- [A]           : Mute / Unmute Web Audio Synthesizer
+- [G] or [?]    : Open Stark Tactical Codex
 - [Z]           : Toggle Zen Cinema Mode

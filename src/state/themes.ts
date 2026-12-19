@@ -1,4 +1,6 @@
 export type QiThemeId =
+  | 'arc'
+  | 'stark'
   | 'jade'
   | 'asura'
   | 'thunder'
@@ -22,6 +24,34 @@ export interface QiTheme {
 }
 
 export const QI_THEMES: Record<QiThemeId, QiTheme> = {
+  arc: {
+    id: 'arc',
+    name: 'Jarvis Arc Cyan',
+    subtitle: 'Stark Hologram Cyan & White-Gold',
+    primaryHex: '#00e5ff',
+    secondaryHex: '#fbbf24',
+    hotHex: '#e0f7ff',
+    bgHex: '#02070d',
+    primaryRgb: [0.05, 0.88, 1.0],
+    secondaryRgb: [1.0, 0.78, 0.3],
+    hotRgb: [0.9, 0.98, 1.0],
+    hudBorder: 'rgba(0, 229, 255, 0.42)',
+    hudGlow: 'rgba(0, 229, 255, 0.28)',
+  },
+  stark: {
+    id: 'stark',
+    name: 'Mark 85 Armor',
+    subtitle: 'Hot-Rod Crimson & Titanium Gold',
+    primaryHex: '#ef4444',
+    secondaryHex: '#facc15',
+    hotHex: '#fef3c7',
+    bgHex: '#0a0304',
+    primaryRgb: [0.96, 0.22, 0.22],
+    secondaryRgb: [1.0, 0.82, 0.2],
+    hotRgb: [1.0, 0.96, 0.84],
+    hudBorder: 'rgba(250, 204, 21, 0.42)',
+    hudGlow: 'rgba(239, 68, 68, 0.3)',
+  },
   jade: {
     id: 'jade',
     name: 'Jade Immortal',
@@ -33,7 +63,7 @@ export const QI_THEMES: Record<QiThemeId, QiTheme> = {
     primaryRgb: [0.12, 0.95, 0.55],
     secondaryRgb: [1.0, 0.74, 0.28],
     hotRgb: [1.0, 0.98, 0.88],
-    hudBorder: 'rgba(52, 211, 153, 0.34)',
+    hudBorder: 'rgba(52, 211, 153, 0.36)',
     hudGlow: 'rgba(16, 185, 129, 0.26)',
   },
   asura: {
@@ -109,6 +139,8 @@ export const QI_THEMES: Record<QiThemeId, QiTheme> = {
 };
 
 export const QI_THEME_ORDER: QiThemeId[] = [
+  'arc',
+  'stark',
   'jade',
   'asura',
   'thunder',

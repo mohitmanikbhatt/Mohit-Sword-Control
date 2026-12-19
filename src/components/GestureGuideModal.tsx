@@ -23,9 +23,9 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
         <div className="codex-header">
           <div>
             <div className="codex-kicker" style={{ color: theme.secondaryHex }}>
-              {OWNER_NAME.toUpperCase()} · NEURAL SWORD CODEX
+              {OWNER_NAME.toUpperCase()} · J.A.R.V.I.S. / F.R.I.D.A.Y. TACTICAL CODEX
             </div>
-            <h2 className="codex-title">Dual-Hand, Facial Expressions & Controls</h2>
+            <h2 className="codex-title">Stark Protocols, Dual-Hand & Expression AI</h2>
           </div>
           <button className="hud-btn" onClick={onClose}>
             Close (G)
@@ -34,7 +34,7 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
 
         <div className="codex-grid">
           <div className="codex-section">
-            <h3 style={{ color: theme.primaryHex }}>12 Sword Formations</h3>
+            <h3 style={{ color: theme.primaryHex }}>14 Nano-Blade Formations</h3>
             <div className="codex-list">
               {FORMATION_ORDER.map((mode) => {
                 const info = GESTURE_LABELS[mode];
@@ -56,8 +56,26 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
           </div>
 
           <div className="codex-section">
-            <h3 style={{ color: theme.primaryHex }}>Dual-Hand & Facial Expression AI</h3>
+            <h3 style={{ color: theme.primaryHex }}>J.A.R.V.I.S. / F.R.I.D.A.Y. & Sensors</h3>
             <div className="codex-list">
+              <div className="codex-item">
+                <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
+                  J / V / Mic
+                </span>
+                <div className="codex-item-text">
+                  <strong>Voice AI & Command Console</strong>
+                  <span>Switch J.A.R.V.I.S. / F.R.I.D.A.Y. (J), talk via Mic (V), or type directives</span>
+                </div>
+              </div>
+              <div className="codex-item">
+                <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
+                  H / K / L
+                </span>
+                <div className="codex-item-text">
+                  <strong>Stark Protocols</strong>
+                  <span>H = House Party Protocol · K = Arc Reactor Core · L = Mark 85 Armory</span>
+                </div>
+              </div>
               <div className="codex-item">
                 <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
                   2 Hands
@@ -72,8 +90,8 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
                   Face AI (F)
                 </span>
                 <div className="codex-item-text">
-                  <strong>Facial Expression Reactor</strong>
-                  <span>Open Mouth = Overdrive · Smile = Radiant · Brows Up = Awaken · Wink = Cyber Flash</span>
+                  <strong>Biometric Expression Reactor</strong>
+                  <span>Open Mouth = Overdrive · Smile = Radiant · Brows Up = Awaken · Wink = Flash</span>
                 </div>
               </div>
               <div className="codex-item">
@@ -81,35 +99,17 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
                   Drag / R
                 </span>
                 <div className="codex-item-text">
-                  <strong>Orbit, Zoom & Reset Camera</strong>
-                  <span>Click & drag 3D view, scroll zoom, R or double-click to reset</span>
+                  <strong>Orbit, Zoom & Reset View</strong>
+                  <span>Click & drag 3D space, scroll zoom, R or double-click to reset</span>
                 </div>
               </div>
               <div className="codex-item">
                 <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
-                  S / ← →
+                  T / C / Z
                 </span>
                 <div className="codex-item-text">
-                  <strong>Auto-Showcase & Cycle</strong>
-                  <span>Cycle through all 12 formations automatically (S) or with arrows</span>
-                </div>
-              </div>
-              <div className="codex-item">
-                <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
-                  T / C
-                </span>
-                <div className="codex-item-text">
-                  <strong>Qi Element & Auto-Orbit</strong>
+                  <strong>8 Suit Themes, Orbit & Zen</strong>
                   <span>{Object.values(QI_THEMES).map((t) => t.name).join(' · ')}</span>
-                </div>
-              </div>
-              <div className="codex-item">
-                <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
-                  X / Z / A
-                </span>
-                <div className="codex-item-text">
-                  <strong>Lock Scale, Zen & Qi Audio</strong>
-                  <span>Lock Mode (X), Zen Cinema (Z), Sound Synth (A)</span>
                 </div>
               </div>
             </div>

@@ -85,6 +85,8 @@ export function MagicCircle() {
     const showFull =
       swarmState.mode === 'SWORD_ARRAY' ||
       swarmState.mode === 'MOHIT_SEAL' ||
+      swarmState.mode === 'ARC_REACTOR' ||
+      swarmState.mode === 'STARK_ARMORY' ||
       swarmState.mode === 'SOVEREIGN_BLADE' ||
       swarmState.mode === 'BAGUA_DOME';
     const targetOpacity = swarmState.mode === 'SWORD_ARRAY' ? 0.95 : showFull ? 0.42 : 0.0;
