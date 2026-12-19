@@ -24,6 +24,7 @@ import {
   toggleExpressionAI,
   toggleHousePartyProtocol,
   toggleLockMode,
+  toggleOverdriveMode,
   toggleShowcaseMode,
   toggleZenMode,
 } from '../state/swarmStore';
@@ -64,6 +65,7 @@ export function HudOverlay() {
     let prevShowcase = swarmState.showcaseMode;
     let prevHandCount = swarmState.handCount;
     let prevMode = swarmState.mode;
+    let prevOverdrive = swarmState.overdriveMode;
     let timer: number | undefined;
 
     const showToast = (msg: string) => {
@@ -101,6 +103,12 @@ export function HudOverlay() {
         prevTheme = swarmState.themeId;
         showToast(`SUIT MATRIX: ${QI_THEMES[swarmState.themeId].name.toUpperCase()}`);
       }
+      if (swarmState.overdriveMode !== prevOverdrive) {
+        prevOverdrive = swarmState.overdriveMode;
+        showToast(
+          swarmState.overdriveMode ? '⚡ HYPER OVERDRIVE · 2,000 BLADES' : 'OVERDRIVE STANDBY'
+        );
+      }
       if (swarmState.showcaseMode !== prevShowcase) {
         prevShowcase = swarmState.showcaseMode;
         showToast(swarmState.showcaseMode ? 'HOUSE PARTY / SHOWCASE ACTIVE' : 'SHOWCASE PAUSED');
@@ -134,6 +142,9 @@ export function HudOverlay() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+    }
     void startTracking();
   }, [startTracking]);
 
@@ -163,6 +174,17 @@ export function HudOverlay() {
       else if (e.key === '9') setSwarmMode('LOTUS_ORBIT');
       else if (k === 'q') setSwarmMode('PHOENIX_WINGS');
       else if (k === 'e') setSwarmMode('GALAXY_SPIRAL');
+      else if (k === 'p') setSwarmMode('SUPERNOVA_PORTAL');
+      else if (k === 'u') setSwarmMode('INFINITY_HELIX');
+      else if (k === 'o') {
+        toggleOverdriveMode();
+        jarvisEngine.speak(
+          swarmState.overdriveMode
+            ? 'Hyper Overdrive engaged. Maximum reactor output.'
+            : 'Overdrive standing down.',
+          true
+        );
+      }
       else if (e.key === 'ArrowRight') cycleFormation(1);
       else if (e.key === 'ArrowLeft') cycleFormation(-1);
       else if (e.key === '0') toggleDoubleHandMode();
@@ -217,8 +239,13 @@ export function HudOverlay() {
   const showWebcam = !swarmState.zenMode && (swarmState.webcamActive || status === 'active');
   const reactorPower = Math.min(
     100,
-    Math.round(35 + swarmState.expressionIntensity * 35 + Math.min(swarmState.avgSpeed * 2.2, 30))
+    Math.round(
+      (swarmState.overdriveMode ? 75 : 35) +
+        swarmState.expressionIntensity * 30 +
+        Math.min(swarmState.avgSpeed * 2.2, 30)
+    )
   );
+  const machSpeed = (0.8 + swarmState.avgSpeed * 0.28 + (swarmState.overdriveMode ? 2.4 : 0)).toFixed(1);
 
   return (
     <div
@@ -236,6 +263,9 @@ export function HudOverlay() {
         theme={theme}
         aiSpeaking={swarmState.aiSpeaking}
         houseParty={swarmState.housePartyMode}
+        overdrive={swarmState.overdriveMode}
+        reactorPower={reactorPower}
+        machSpeed={machSpeed}
       />
 
       {swarmState.zenMode ? (
@@ -439,6 +469,21 @@ export function HudOverlay() {
 
                 <span className="divider">|</span>
 
+                <button
+                  className={`hud-btn ${swarmState.overdriveMode ? 'active mic-live' : ''}`}
+                  onClick={() => {
+                    toggleOverdriveMode();
+                    jarvisEngine.speak(
+                      swarmState.overdriveMode
+                        ? 'Hyper Overdrive engaged. Maximum reactor output.'
+                        : 'Overdrive standing down.',
+                      true
+                    );
+                  }}
+                  title="Hyper Overdrive: 2,000 Blades + Plasma Arcs + Warp Stars (Key O)"
+                >
+                  Overdrive
+                </button>
                 <button
                   className={`hud-btn ${swarmState.housePartyMode ? 'active' : ''}`}
                   onClick={() => {

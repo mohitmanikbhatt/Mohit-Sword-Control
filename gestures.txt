@@ -1,7 +1,7 @@
 MOHIT MANIK BHATT — SWORD CONTROL SOVEREIGN (J.A.R.V.I.S. / F.R.I.D.A.Y. EDITION)
 ====================================================================================
 
-14 NANO-BLADE FORMATIONS
+16 NANO-BLADE FORMATIONS
 ------------------------
 - [M] Mohit's Sovereign Seal      : 3D glowing "M O H I T" sword matrix + guardian halo
 - [K] Stark Arc Reactor Core      : Triangular palladium turbine core + plasma center
@@ -17,11 +17,14 @@ MOHIT MANIK BHATT — SWORD CONTROL SOVEREIGN (J.A.R.V.I.S. / F.R.I.D.A.Y. EDITI
 - [9] 4 Fingers (Thumb Tucked)    : Celestial Armillary Orbit
 - [Q] Shaka (Thumb+Pinky) / Q     : Twin Feathered Blade Wings
 - [E] Sword Galaxy                : Cosmic Two-Arm Spiral Nebula
+- [P] Quantum Wormhole Portal     : Spinning dimensional singularity vortex
+- [U] Cosmic Neural DNA Helix     : Dual-strand counter-twisted helix
 
 J.A.R.V.I.S. / F.R.I.D.A.Y. & CONTROLS
 --------------------------------------
 - [J]           : Switch AI Persona (J.A.R.V.I.S. <-> F.R.I.D.A.Y.)
 - [V] / Mic     : Voice Command Recognition (say "Arc Core", "House Party", "Mark 85", "Max Power", "Status")
+- [O]           : Hyper Overdrive (2,000 blades + max Quantum Core + plasma lightning + warp stars)
 - [H]           : House Party Protocol (1,500+ blades + Mark 85 theme + auto-showcase + orbit)
 - [F]           : Toggle Biometric Facial Expression AI
 - Drag / Wheel  : Orbit 3D camera / Zoom in & out (dbl-click or [R] resets)

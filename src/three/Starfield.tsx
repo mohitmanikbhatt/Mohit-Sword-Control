@@ -43,10 +43,13 @@ export function Starfield() {
 
   useFrame((_, delta) => {
     if (pointsRef.current) {
-      pointsRef.current.rotation.y += delta * 0.015;
+      const warpSpeed = swarmState.overdriveMode ? 0.16 : swarmState.housePartyMode ? 0.08 : 0.018;
+      pointsRef.current.rotation.y += delta * warpSpeed;
+      pointsRef.current.rotation.z += delta * (swarmState.overdriveMode ? 0.04 : 0.004);
       const mat = pointsRef.current.material as THREE.PointsMaterial;
       const theme = QI_THEMES[swarmState.themeId];
-      mat.color.lerp(new THREE.Color(theme.hotHex), 0.05);
+      mat.color.lerp(new THREE.Color(theme.hotHex), 0.06);
+      mat.size = swarmState.overdriveMode ? 0.19 : 0.14;
     }
   });
 

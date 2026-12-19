@@ -57,7 +57,7 @@ export function HoloField() {
 
           float line = clamp(r1 + r2 * 0.7 + r3 * 0.5 + segArc * 0.9 + ticks * 0.65 + cross1 + cross2 + sweep, 0.0, 1.2);
           vec3 col = mix(uPrimary, uSecondary, segArc * 0.6 + sweep * 0.8);
-          float fade = (1.0 - smoothstep(0.75, 1.0, r)) * (0.22 + uEnergy * 0.25);
+          float fade = (1.0 - smoothstep(0.75, 1.0, r)) * (0.34 + uEnergy * 0.36);
 
           gl_FragColor = vec4(col * line * (0.65 + uEnergy * 0.5), line * fade);
         }

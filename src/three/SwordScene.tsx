@@ -9,6 +9,8 @@ import { TargetCursor } from './TargetCursor';
 import { QiParticles } from './QiParticles';
 import { HoloField } from './HoloField';
 import { JarvisHoloRings } from './JarvisHoloRings';
+import { QuantumCore } from './QuantumCore';
+import { PlasmaArcs } from './PlasmaArcs';
 import { adjustCameraZoom, resetCameraView, swarmState } from '../state/swarmStore';
 import { QI_THEMES } from '../state/themes';
 
@@ -150,6 +152,8 @@ export function SwordScene() {
         <HoloField />
         <QiParticles />
         <MagicCircle />
+        <QuantumCore />
+        <PlasmaArcs />
         <TargetCursor />
         <SwordSwarm />
         <EffectComposer multisampling={0}>

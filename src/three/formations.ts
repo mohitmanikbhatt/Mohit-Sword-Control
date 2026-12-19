@@ -109,11 +109,12 @@ export function computeFormationTarget(
   const dualActive =
     swarmState.doubleHandMode || (swarmState.autoDualSplit && swarmState.secondHandDetected);
   const exprSpeed =
-    swarmState.expression === 'OVERDRIVE'
+    (swarmState.overdriveMode ? 1.55 : 1.0) *
+    (swarmState.expression === 'OVERDRIVE'
       ? 1.45
       : swarmState.expression === 'FIERCE_FOCUS'
         ? 1.25
-        : 1.0;
+        : 1.0);
   const exprRadius =
     swarmState.expression === 'AWAKEN'
       ? 1.16
@@ -590,6 +591,64 @@ export function computeFormationTarget(
       out.dy = rdy;
       out.dz = rdz;
       out.orientWeight = 0.88;
+      break;
+    }
+
+    case 'SUPERNOVA_PORTAL': {
+      // Quantum Wormhole Portal: massive spinning dimensional spark ring + inward/outward vortex funnel
+      const layer = i % 3;
+      const ringR = (3.6 + layer * 1.55 + (seed - 0.5) * 0.5) * (dualActive ? 0.78 : 1.0) * exprRadius;
+      const spinDir = layer === 1 ? -1 : 1;
+      const theta = ratio * Math.PI * 2 * 14 + t * (2.6 + layer * 0.5) * spinDir;
+      const funnelZ = (layer - 1) * 1.45 + Math.sin(theta * 3.0 + t * 2.0) * 0.45;
+
+      out.tx = handX * 0.55 + Math.cos(theta) * ringR;
+      out.ty = handY * 0.55 + Math.sin(theta) * ringR;
+      out.tz = handZ * 0.45 + funnelZ;
+
+      // Tangential spark-sling angle
+      out.dx = -Math.sin(theta) * spinDir + Math.cos(theta) * 0.35;
+      out.dy = Math.cos(theta) * spinDir + Math.sin(theta) * 0.35;
+      out.dz = 0.25;
+      out.orientWeight = 0.93;
+      break;
+    }
+
+    case 'INFINITY_HELIX': {
+      // Cosmic Neural DNA Helix: dual counter-twisted strands + cross-bridge rungs
+      const isRung = i % 7 === 0;
+      const along = (ratio - 0.5) * 16.5;
+      const twist = along * 0.95 - t * 2.2;
+      const radius = 2.6 * (dualActive ? 0.78 : 1.0) * exprRadius;
+
+      let hx = along;
+      let hy = 0;
+      let hz = 0;
+
+      if (isRung) {
+        const rungPos = (seed - 0.5) * 2.0;
+        hy = Math.sin(twist) * radius * rungPos;
+        hz = Math.cos(twist) * radius * rungPos;
+        out.dx = 0;
+        out.dy = Math.sin(twist);
+        out.dz = Math.cos(twist);
+      } else {
+        const strand = i % 2 === 0 ? 0 : Math.PI;
+        hy = Math.sin(twist + strand) * radius + (seed - 0.5) * 0.25;
+        hz = Math.cos(twist + strand) * radius + (seed - 0.5) * 0.25;
+        out.dx = 1.0;
+        out.dy = Math.cos(twist + strand) * 0.85;
+        out.dz = -Math.sin(twist + strand) * 0.85;
+      }
+
+      // Tilt diagonally ~20 deg for epic cinematic framing
+      const tilt = 0.34;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+      out.tx = handX * 0.4 + hx * cosT - hy * sinT;
+      out.ty = handY * 0.4 + hx * sinT + hy * cosT;
+      out.tz = handZ * 0.4 + hz;
+      out.orientWeight = 0.9;
       break;
     }
   }

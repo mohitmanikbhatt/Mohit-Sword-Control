@@ -7,13 +7,14 @@
 
 > **Live App:** **https://mohitmanikbhatt.github.io/Mohit-Sword-Control/**
 
-An Iron Man–inspired **J.A.R.V.I.S. & F.R.I.D.A.Y. Nano-Blade Command Interface** built by **Mohit Manik Bhatt**, where up to **2,000 glowing flying swords** morph seamlessly across **14 sacred & Stark-tech 3D formations** controlled by **voice commands**, **dual-hand gestures**, **facial expressions**, **mouse orbit**, and **keyboard protocols**.
+An Iron Man–inspired **J.A.R.V.I.S. & F.R.I.D.A.Y. Nano-Blade Command Interface** built by **Mohit Manik Bhatt**, where up to **2,000 glowing flying swords** morph seamlessly across **16 sacred & Stark-tech 3D formations** with a **central Quantum Singularity Core**, **crackling 3D Plasma Lightning Arcs**, **voice commands**, **dual-hand gestures**, and **facial expression AI**.
 
 ---
 
 ## Stark / Neural Highlights
 
 - **J.A.R.V.I.S. & F.R.I.D.A.Y. Voice AI (`[J]` / `[V]`):** Switch between **J.A.R.V.I.S.** and **F.R.I.D.A.Y.** speech synthesis, speak live commands via the microphone (`V`), or type directives into the tactical command console (`"Arc Core"`, `"House Party"`, `"Mark 85"`, `"Max Power"`, `"Status"`).
+- **Quantum Singularity Core & 3D Plasma Arcs (`[O]` Overdrive):** Swirling Fresnel plasma core with 3 spinning gyro rings and crackling 3D lightning bolts linking your hands and blade swarm; hit **`Overdrive (O)`** for 2,000 blades + warp stars.
 - **House Party Protocol (`[H]`):** Instantly deploys **1,500+ nano-blades**, switches to Mark 85 Armor styling, activates 360° orbital sweep, and cycles formations automatically.
 - **Arc Reactor Core (`[K]`) & Mark 85 Gyro Armory (`[L]`):** Assemble swords into Tony Stark's triangular palladium Arc Reactor turbine or a 3-axis holographic gimbal sphere.
 - **Living 3D Name Seal (`[M]`):** Hundreds of blades assemble in 3D space to spell **"M O H I T"** inside a counter-rotating guardian halo.
@@ -23,7 +24,7 @@ An Iron Man–inspired **J.A.R.V.I.S. & F.R.I.D.A.Y. Nano-Blade Command Interfac
 
 ---
 
-## 14 Formations & Gestures
+## 16 Formations & Gestures
 
 | Key | Formation | Chinese | Hand Gesture / Directive |
 | :---: | :--- | :---: | :--- |
@@ -41,6 +42,8 @@ An Iron Man–inspired **J.A.R.V.I.S. & F.R.I.D.A.Y. Nano-Blade Command Interfac
 | **`9`** | Celestial Armillary Orbit | 星罗棋布 | 4 Fingers (Thumb Tucked) |
 | **`Q`** | Twin Phoenix Blade Wings | 凤翼天翔 | Shaka (Thumb + Pinky) / Key `Q` |
 | **`E`** | Cosmic Sword Galaxy | 星河剑阵 | Hotkey `E` / Dock Button |
+| **`P`** | **Quantum Wormhole Portal** | 时空星门 | Press `P` / Say `"Portal"` |
+| **`U`** | **Cosmic Neural DNA Helix** | 天道螺旋 | Press `U` / Say `"Helix"` |
 
 ---
 

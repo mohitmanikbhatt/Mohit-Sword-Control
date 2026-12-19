@@ -47,9 +47,9 @@ export function JarvisHoloRings() {
           float ticks = step(0.75, sin(a * 72.0 - uTime * 0.25)) * smoothstep(0.025, 0.0, abs(r - 0.87));
           float coreHalo = smoothstep(0.008, 0.0, abs(r - 0.56)) * step(0.3, sin(a * 8.0 + uTime * 1.1));
 
-          float mask = clamp(outerArc + innerArc * 0.85 + ticks * 0.7 + coreHalo * 0.6, 0.0, 1.0);
+          float mask = clamp(outerArc + innerArc * 0.9 + ticks * 0.75 + coreHalo * 0.7, 0.0, 1.0);
           vec3 col = mix(uPrimary, uSecondary, innerArc * 0.75 + coreHalo * 0.4);
-          float alpha = mask * (0.2 + uBoost * 0.26);
+          float alpha = mask * (0.34 + uBoost * 0.38);
 
           gl_FragColor = vec4(col * (0.85 + uBoost * 0.5), alpha);
         }

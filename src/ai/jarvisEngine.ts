@@ -14,6 +14,7 @@ import {
   toggleDoubleHandMode,
   toggleExpressionAI,
   toggleHousePartyProtocol,
+  toggleOverdriveMode,
   toggleShowcaseMode,
   toggleZenMode,
 } from '../state/swarmStore';
@@ -229,6 +230,26 @@ class JarvisAssistantEngine {
     if (cmd.includes('house party')) {
       if (!swarmState.housePartyMode) toggleHousePartyProtocol();
       const msg = `Initiating House Party Protocol, ${honorific}. All armory blades deployed.`;
+      this.speak(msg, true);
+      return msg;
+    }
+    if (cmd.includes('overdrive') || cmd.includes('unreal') || cmd.includes('hyper')) {
+      toggleOverdriveMode();
+      const msg = swarmState.overdriveMode
+        ? `Hyper Overdrive engaged, ${honorific}. Quantum core and plasma arcs at maximum output.`
+        : `Hyper Overdrive standing down, ${honorific}.`;
+      this.speak(msg, true);
+      return msg;
+    }
+    if (cmd.includes('portal') || cmd.includes('wormhole') || cmd.includes('rift')) {
+      setSwarmMode('SUPERNOVA_PORTAL');
+      const msg = `Opening quantum wormhole portal, ${honorific}.`;
+      this.speak(msg, true);
+      return msg;
+    }
+    if (cmd.includes('helix') || cmd.includes('dna')) {
+      setSwarmMode('INFINITY_HELIX');
+      const msg = `Aligning cosmic neural helix, ${honorific}.`;
       this.speak(msg, true);
       return msg;
     }

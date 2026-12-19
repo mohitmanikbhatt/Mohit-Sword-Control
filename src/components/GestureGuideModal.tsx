@@ -34,7 +34,7 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
 
         <div className="codex-grid">
           <div className="codex-section">
-            <h3 style={{ color: theme.primaryHex }}>14 Nano-Blade Formations</h3>
+            <h3 style={{ color: theme.primaryHex }}>16 Nano-Blade Formations</h3>
             <div className="codex-list">
               {FORMATION_ORDER.map((mode) => {
                 const info = GESTURE_LABELS[mode];
@@ -69,11 +69,11 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
               </div>
               <div className="codex-item">
                 <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
-                  H / K / L
+                  O / H / K / L
                 </span>
                 <div className="codex-item-text">
                   <strong>Stark Protocols</strong>
-                  <span>H = House Party Protocol · K = Arc Reactor Core · L = Mark 85 Armory</span>
+                  <span>O = Hyper Overdrive (2k blades) · H = House Party · K = Arc Core · L = Mark 85</span>
                 </div>
               </div>
               <div className="codex-item">

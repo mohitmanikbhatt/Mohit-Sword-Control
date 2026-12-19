@@ -20,7 +20,9 @@ export type GestureMode =
   | 'BAGUA_DOME'
   | 'LOTUS_ORBIT'
   | 'PHOENIX_WINGS'
-  | 'GALAXY_SPIRAL';
+  | 'GALAXY_SPIRAL'
+  | 'SUPERNOVA_PORTAL'
+  | 'INFINITY_HELIX';
 
 export interface GestureMeta {
   chinese: string;
@@ -144,6 +146,22 @@ export const GESTURE_LABELS: Record<GestureMode, GestureMeta> = {
     keyHint: 'E',
     gestureHint: 'Press E',
   },
+  SUPERNOVA_PORTAL: {
+    chinese: '时空星门',
+    title: 'Quantum Wormhole Portal',
+    shortTitle: 'Portal Rift',
+    subtitle: 'Press P / Dimensional Singularity',
+    keyHint: 'P',
+    gestureHint: 'Press P / Say "Portal"',
+  },
+  INFINITY_HELIX: {
+    chinese: '天道螺旋',
+    title: 'Cosmic Neural DNA Helix',
+    shortTitle: 'DNA Helix',
+    subtitle: 'Press U / Dual-Strand Infinity Helix',
+    keyHint: 'U',
+    gestureHint: 'Press U / Say "Helix"',
+  },
 };
 
 export const FORMATION_ORDER: GestureMode[] = [
@@ -161,6 +179,8 @@ export const FORMATION_ORDER: GestureMode[] = [
   'LOTUS_ORBIT',
   'PHOENIX_WINGS',
   'GALAXY_SPIRAL',
+  'SUPERNOVA_PORTAL',
+  'INFINITY_HELIX',
 ];
 
 export type ExpressionState =
@@ -220,6 +240,7 @@ export interface SwarmSharedState {
   aiSpeaking: boolean;
   aiLog: string;
   housePartyMode: boolean;
+  overdriveMode: boolean;
   targetX: number;
   targetY: number;
   targetZ: number;
@@ -275,6 +296,7 @@ export const swarmState: SwarmSharedState = {
   aiSpeaking: false,
   aiLog: 'J.A.R.V.I.S. MK-VII online. Awaiting directives, Mr. Bhatt.',
   housePartyMode: false,
+  overdriveMode: false,
   targetX: 0,
   targetY: 0,
   targetZ: 0,
@@ -406,6 +428,18 @@ export function toggleHousePartyProtocol(): void {
     swarmState.showcaseMode = false;
     swarmState.cinematicOrbit = false;
     swarmState.aiLog = 'House Party Protocol standing down.';
+  }
+  notifySwarmUI();
+}
+
+export function toggleOverdriveMode(): void {
+  swarmState.overdriveMode = !swarmState.overdriveMode;
+  if (swarmState.overdriveMode) {
+    swarmState.swordCount = MAX_SWORDS;
+    swarmState.shimmerTimer = 1.0;
+    swarmState.aiLog = 'HYPER OVERDRIVE ENGAGED: 2,000 blades + plasma core at max output.';
+  } else {
+    swarmState.aiLog = 'Hyper Overdrive disengaged. Standard tactical output.';
   }
   notifySwarmUI();
 }

@@ -15,6 +15,8 @@ const MODE_PENTATONIC_HZ: Record<GestureMode, number> = {
   LOTUS_ORBIT: 698.46,
   PHOENIX_WINGS: 622.25,
   GALAXY_SPIRAL: 493.88,
+  SUPERNOVA_PORTAL: 783.99,
+  INFINITY_HELIX: 880.0,
 };
 
 class QiAudioEngine {
