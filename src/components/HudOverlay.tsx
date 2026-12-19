@@ -4,6 +4,7 @@ import { jarvisEngine } from '../ai/jarvisEngine';
 import {
   cycleFormation,
   cycleQiTheme,
+  cycleQualityMode,
   FORMATION_ORDER,
   GESTURE_LABELS,
   getCultivationRealm,
@@ -211,6 +212,10 @@ export function HudOverlay() {
       else if (k === 'x') toggleLockMode();
       else if (k === 't') cycleQiTheme();
       else if (k === 'c') toggleCinematicOrbit();
+      else if (k === 'b') {
+        const q = cycleQualityMode();
+        setToastText(`PERFORMANCE MODE: ${q.toUpperCase()}`);
+      }
       else if (k === 'r') resetCameraView();
       else if (k === 's') toggleShowcaseMode();
       else if (k === 'a') {
@@ -420,7 +425,7 @@ export function HudOverlay() {
                   <strong>{reactorPower}%</strong>
                 </div>
                 <div className="stat-chip">
-                  <strong>{swarmState.fps}</strong> FPS
+                  <strong>{swarmState.fps}</strong> FPS{swarmState.lowPowerActive ? ' (ECO)' : ''}
                 </div>
               </div>
 
@@ -558,6 +563,16 @@ export function HudOverlay() {
                   title="Toggle Hand & Face Optics"
                 >
                   {status === 'loading' ? 'Cam...' : showWebcam ? 'Cam On' : 'Cam Off'}
+                </button>
+                <button
+                  className={`hud-btn ${swarmState.qualityMode === 'eco' || swarmState.lowPowerActive ? 'active' : ''}`}
+                  onClick={() => {
+                    const q = cycleQualityMode();
+                    setToastText(`PERFORMANCE MODE: ${q.toUpperCase()}`);
+                  }}
+                  title="Cycle Performance Mode: Auto / Eco (Low-End 60 FPS) / Balanced / Ultra (Key B)"
+                >
+                  Perf: {swarmState.qualityMode.toUpperCase()}
                 </button>
                 <button
                   className="hud-btn"

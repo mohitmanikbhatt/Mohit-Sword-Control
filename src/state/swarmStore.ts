@@ -6,6 +6,8 @@ export const OWNER_TITLE = 'Mark LXXXV Sovereign';
 
 export type AiPersona = 'JARVIS' | 'FRIDAY';
 
+export type QualityMode = 'auto' | 'eco' | 'balanced' | 'ultra';
+
 export type GestureMode =
   | 'MOHIT_SEAL'
   | 'ARC_REACTOR'
@@ -262,6 +264,8 @@ export interface SwarmSharedState {
   faceVisor: FaceVisorOverlay | null;
   swordCount: number;
   fps: number;
+  qualityMode: QualityMode;
+  lowPowerActive: boolean;
   shimmerTimer: number;
   avgSpeed: number;
   qiScore: number;
@@ -316,8 +320,10 @@ export const swarmState: SwarmSharedState = {
   expressionLabel: 'CALM FOCUS',
   expressionIntensity: 0.15,
   faceVisor: null,
-  swordCount: 1000,
+  swordCount: 700,
   fps: 60,
+  qualityMode: 'auto',
+  lowPowerActive: false,
   shimmerTimer: 0.45,
   avgSpeed: 0,
   qiScore: 22,
@@ -368,6 +374,20 @@ export function cycleFormation(step = 1): void {
   const idx = FORMATION_ORDER.indexOf(swarmState.mode);
   const next = FORMATION_ORDER[(idx + step + FORMATION_ORDER.length) % FORMATION_ORDER.length];
   setSwarmMode(next);
+}
+
+export function cycleQualityMode(): QualityMode {
+  const order: QualityMode[] = ['auto', 'eco', 'balanced', 'ultra'];
+  const next = order[(order.indexOf(swarmState.qualityMode) + 1) % order.length];
+  swarmState.qualityMode = next;
+  if (next === 'eco') {
+    swarmState.lowPowerActive = true;
+    if (swarmState.swordCount > 550) swarmState.swordCount = 550;
+  } else if (next === 'balanced' || next === 'ultra') {
+    swarmState.lowPowerActive = false;
+  }
+  notifySwarmUI();
+  return next;
 }
 
 export function setSwordCount(count: number): void {

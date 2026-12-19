@@ -96,11 +96,11 @@ export function GestureGuideModal({ open, theme, onClose }: GestureGuideModalPro
               </div>
               <div className="codex-item">
                 <span className="key-cap" style={{ borderColor: theme.hudBorder, color: theme.secondaryHex }}>
-                  Drag / R
+                  B / Z / A
                 </span>
                 <div className="codex-item-text">
-                  <strong>Orbit, Zoom & Reset View</strong>
-                  <span>Click & drag 3D space, scroll zoom, R or double-click to reset</span>
+                  <strong>Performance Mode, Zen & Audio</strong>
+                  <span>B = Cycle Auto / Eco (Low-End) / Balanced / Ultra · Z = Zen · A = Audio</span>
                 </div>
               </div>
               <div className="codex-item">

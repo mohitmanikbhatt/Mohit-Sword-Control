@@ -204,8 +204,8 @@ export function useHandTracking() {
 
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
+          width: { ideal: 480 },
+          height: { ideal: 360 },
           frameRate: { ideal: 30, max: 30 },
           facingMode: 'user',
         },
@@ -296,12 +296,14 @@ export function useHandTracking() {
         if (!vid || !detector || !streamRef.current) return;
 
         const nowMs = performance.now();
+        const handInterval = swarmState.lowPowerActive ? 65 : DETECT_INTERVAL_MS;
+        const faceInterval = swarmState.lowPowerActive ? 260 : FACE_INTERVAL_MS;
         if (
           vid.readyState >= 2 &&
           vid.videoWidth > 0 &&
           vid.videoHeight > 0 &&
           vid.currentTime !== lastVideoTimeRef.current &&
-          nowMs - lastDetectMsRef.current >= DETECT_INTERVAL_MS
+          nowMs - lastDetectMsRef.current >= handInterval
         ) {
           lastVideoTimeRef.current = vid.currentTime;
           lastDetectMsRef.current = nowMs;
@@ -445,9 +447,9 @@ export function useHandTracking() {
             clapStartMs = 0;
           }
 
-          // 2. Facial Expression AI (~6 Hz on CPU delegate)
+          // 2. Facial Expression AI (~6 Hz normal, ~3.8 Hz in low-power mode)
           const faceDetector = faceLandmarkerRef.current;
-          if (swarmState.expressionEnabled && faceDetector && nowMs - lastFaceMsRef.current >= FACE_INTERVAL_MS) {
+          if (swarmState.expressionEnabled && faceDetector && nowMs - lastFaceMsRef.current >= faceInterval) {
             lastFaceMsRef.current = nowMs;
             const faceTs = Math.max(lastFaceTsRef.current + 1, Math.round(nowMs));
             lastFaceTsRef.current = faceTs;

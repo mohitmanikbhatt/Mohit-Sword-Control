@@ -6,6 +6,7 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
       uTime: { value: 0 },
       uShimmer: { value: 0 },
       uExpression: { value: 0.15 },
+      uGlowBoost: { value: 1.0 },
       uPrimary: { value: new THREE.Color(0.12, 0.95, 0.55) },
       uSecondary: { value: new THREE.Color(1.0, 0.74, 0.28) },
       uHot: { value: new THREE.Color(1.0, 0.98, 0.88) },
@@ -36,6 +37,7 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
       uniform float uTime;
       uniform float uShimmer;
       uniform float uExpression;
+      uniform float uGlowBoost;
       uniform vec3 uPrimary;
       uniform vec3 uSecondary;
       uniform vec3 uHot;
@@ -61,8 +63,8 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
         float closeGlow = vClose * edgeFactor * 0.48;
         color = color + uPrimary * closeGlow;
 
-        float intensity = (0.31 + tipGlow * 0.28 + uShimmer * 0.14 + uExpression * 0.14 + wave * 0.06) * glint;
-        float alpha = clamp(0.42 + tipGlow * 0.28 + uExpression * 0.08, 0.0, 0.9);
+        float intensity = (0.31 + tipGlow * 0.28 + uShimmer * 0.14 + uExpression * 0.14 + wave * 0.06) * glint * uGlowBoost;
+        float alpha = clamp((0.42 + tipGlow * 0.28 + uExpression * 0.08) * min(1.25, uGlowBoost), 0.0, 0.94);
 
         gl_FragColor = vec4(color * intensity, alpha);
       }

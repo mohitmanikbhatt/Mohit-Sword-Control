@@ -47,6 +47,7 @@ export function Starfield() {
       const warpSpeed = swarmState.overdriveMode ? 0.16 : swarmState.housePartyMode ? 0.08 : 0.018;
       pointsRef.current.rotation.y += delta * warpSpeed;
       pointsRef.current.rotation.z += delta * (swarmState.overdriveMode ? 0.04 : 0.004);
+      pointsRef.current.geometry.setDrawRange(0, swarmState.lowPowerActive ? 750 : STAR_COUNT);
       const mat = pointsRef.current.material as THREE.PointsMaterial;
       const theme = QI_THEMES[swarmState.themeId];
       targetColorRef.current.set(theme.hotHex);

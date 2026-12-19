@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { HoloField } from './HoloField';
 import { JarvisHoloRings } from './JarvisHoloRings';
 import { QuantumCore } from './QuantumCore';
 import { PlasmaArcs } from './PlasmaArcs';
-import { adjustCameraZoom, resetCameraView, swarmState } from '../state/swarmStore';
+import { adjustCameraZoom, resetCameraView, subscribeSwarmUI, swarmState } from '../state/swarmStore';
 import { QI_THEMES } from '../state/themes';
 
 interface CameraDragState {
@@ -86,6 +86,7 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
 }
 
 export function SwordScene() {
+  const [, setQualityTick] = useState(0);
   const dragRef = useRef<CameraDragState>({
     dragging: false,
     lastX: 0,
@@ -93,6 +94,22 @@ export function SwordScene() {
     yawOffset: 0,
     pitchOffset: 0,
   });
+
+  useEffect(() => {
+    let prevLow = swarmState.lowPowerActive;
+    let prevMode = swarmState.qualityMode;
+    return subscribeSwarmUI(() => {
+      if (swarmState.lowPowerActive !== prevLow || swarmState.qualityMode !== prevMode) {
+        prevLow = swarmState.lowPowerActive;
+        prevMode = swarmState.qualityMode;
+        setQualityTick((t) => t + 1);
+      }
+    });
+  }, []);
+
+  const disableBloom = swarmState.qualityMode === 'eco' || swarmState.lowPowerActive;
+  const isUltra = swarmState.qualityMode === 'ultra';
+  const targetDpr: [number, number] = disableBloom ? [1, 1] : isUltra ? [1, 1.5] : [1, 1.25];
 
   return (
     <div
@@ -142,7 +159,7 @@ export function SwordScene() {
       }}
     >
       <Canvas
-        dpr={[1, 1.35]}
+        dpr={targetDpr}
         camera={{ position: [0, 0, 18], fov: 50, near: 0.1, far: 160 }}
         gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
         style={{ width: '100%', height: '100%', background: '#03070a' }}
@@ -158,15 +175,18 @@ export function SwordScene() {
         <PlasmaArcs />
         <TargetCursor />
         <SwordSwarm />
-        <EffectComposer multisampling={0}>
-          <Bloom
-            mipmapBlur
-            luminanceThreshold={0.62}
-            luminanceSmoothing={0.2}
-            intensity={0.68}
-            levels={4}
-          />
-        </EffectComposer>
+        {!disableBloom && (
+          <EffectComposer multisampling={0}>
+            <Bloom
+              mipmapBlur
+              resolutionScale={isUltra ? 0.75 : 0.5}
+              luminanceThreshold={0.62}
+              luminanceSmoothing={0.2}
+              intensity={0.68}
+              levels={isUltra ? 4 : 3}
+            />
+          </EffectComposer>
+        )}
       </Canvas>
     </div>
   );

@@ -64,6 +64,8 @@ export function SwordSwarm() {
       targetOut: { tx: 0, ty: 0, tz: 0, dx: 0, dy: 1, dz: 0, orientWeight: 0.5 } as FormationTarget,
       fpsFrames: 0,
       fpsTimer: 0,
+      lowFpsStreak: 0,
+      highFpsStreak: 0,
       frameCount: 0,
       trailTimer: 0,
       lastMode: swarmState.mode,
@@ -134,6 +136,7 @@ export function SwordSwarm() {
 
     material.uniforms.uTime.value = time;
     material.uniforms.uShimmer.value = swarmState.shimmerTimer;
+    material.uniforms.uGlowBoost.value = swarmState.lowPowerActive ? 1.42 : 1.0;
     material.uniforms.uExpression.value = THREE.MathUtils.lerp(
       material.uniforms.uExpression.value,
       swarmState.expressionIntensity + (swarmState.secondHandDetected ? 0.2 : 0),
@@ -258,18 +261,19 @@ export function SwordSwarm() {
 
     mesh.instanceMatrix.needsUpdate = true;
 
-    // Fast zero-sqrt strided proximity check (every 2nd frame for higher cross-system FPS)
+    // O(n) 8-sample proximity glow (every 3rd frame; skipped in low-power/eco mode)
     sim.frameCount += 1;
-    if (sim.frameCount % 2 === 0) {
+    if (!swarmState.lowPowerActive && sim.frameCount % 3 === 0) {
       const closeArray = closeAttr.array as Float32Array;
-      const sampleStep = Math.max(1, Math.floor(count / 56));
+      const stride = Math.max(1, Math.floor(count / 8));
       for (let i = 0; i < count; i++) {
         const i3 = i * 3;
         const px = pos[i3];
         const py = pos[i3 + 1];
         const pz = pos[i3 + 2];
         let minDistSq = PROX_CLOSE_SQ;
-        for (let j = i % sampleStep; j < count; j += sampleStep) {
+        for (let k = 1; k <= 8; k++) {
+          const j = (i + k * stride) % count;
           if (i === j) continue;
           const j3 = j * 3;
           const dx = px - pos[j3];
@@ -293,9 +297,33 @@ export function SwordSwarm() {
     sim.fpsFrames += 1;
     sim.fpsTimer += delta;
     if (sim.fpsTimer >= 0.5) {
-      swarmState.fps = Math.round(sim.fpsFrames / sim.fpsTimer);
+      const measuredFps = Math.round(sim.fpsFrames / sim.fpsTimer);
+      swarmState.fps = measuredFps;
       sim.fpsFrames = 0;
       sim.fpsTimer = 0;
+
+      // Auto-adaptive FPS governor: step down to low-power rendering on low-end GPUs
+      if (swarmState.qualityMode === 'auto') {
+        if (measuredFps < 30) {
+          sim.lowFpsStreak += 1;
+          sim.highFpsStreak = 0;
+          if (sim.lowFpsStreak >= 2 && !swarmState.lowPowerActive) {
+            swarmState.lowPowerActive = true;
+            if (swarmState.swordCount > 550) {
+              swarmState.swordCount = 550;
+            }
+          }
+        } else if (measuredFps >= 54) {
+          sim.highFpsStreak += 1;
+          sim.lowFpsStreak = 0;
+          if (sim.highFpsStreak >= 6 && swarmState.lowPowerActive) {
+            swarmState.lowPowerActive = false;
+          }
+        } else {
+          sim.lowFpsStreak = 0;
+          sim.highFpsStreak = 0;
+        }
+      }
       notifySwarmUI();
     }
   });

@@ -8,6 +8,7 @@ const PARTICLE_COUNT = 280;
 
 export function QiParticles() {
   const pointsRef = useRef<THREE.Points>(null);
+  const frameRef = useRef(0);
 
   const sim = useMemo(() => {
     const positions = new Float32Array(PARTICLE_COUNT * 3);
@@ -29,7 +30,12 @@ export function QiParticles() {
   useFrame((state, delta) => {
     const pts = pointsRef.current;
     if (!pts) return;
-    const dt = Math.min(delta, 0.05);
+    frameRef.current += 1;
+    const lowPower = swarmState.lowPowerActive;
+    pts.geometry.setDrawRange(0, lowPower ? 120 : PARTICLE_COUNT);
+    if (lowPower && frameRef.current % 2 !== 0) return;
+
+    const dt = Math.min(delta, 0.05) * (lowPower ? 2 : 1);
     const t = state.clock.elapsedTime;
     const shimmer = swarmState.shimmerTimer;
     const theme = QI_THEMES[swarmState.themeId];

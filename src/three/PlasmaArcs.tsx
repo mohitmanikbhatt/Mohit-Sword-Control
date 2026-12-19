@@ -14,6 +14,7 @@ const TOTAL_VERTICES = BOLT_COUNT * SEGMENTS_PER_BOLT * 2;
  */
 export function PlasmaArcs() {
   const matRef = useRef<THREE.LineBasicMaterial>(null);
+  const frameRef = useRef(0);
 
   const { geometry, positions } = useMemo(() => {
     const pos = new Float32Array(TOTAL_VERTICES * 3);
@@ -23,6 +24,8 @@ export function PlasmaArcs() {
   }, []);
 
   useFrame((state) => {
+    frameRef.current += 1;
+    if (swarmState.lowPowerActive && frameRef.current % 2 !== 0) return;
     const t = state.clock.elapsedTime;
     const theme = QI_THEMES[swarmState.themeId];
     const hasDual = swarmState.secondHandDetected || swarmState.doubleHandMode;
