@@ -24,8 +24,8 @@ function getScore(categories: { categoryName: string; score: number }[], name: s
   return 0;
 }
 
-function pt(lm: LandmarkPoint[], idx: number): LandmarkPoint {
-  const p = lm[idx];
+function pt(lm: LandmarkPoint[], idx: number, fallbackIdx?: number): LandmarkPoint {
+  const p = lm[idx] ?? (fallbackIdx !== undefined ? lm[fallbackIdx] : undefined);
   return p ? { x: p.x, y: p.y, z: p.z } : { x: 0.5, y: 0.5, z: 0 };
 }
 
@@ -38,8 +38,8 @@ export function classifyFaceExpression(result: FaceLandmarkerResult): Classified
   const visor: FaceVisorOverlay | null =
     lm && lm.length > 450
       ? {
-          leftEye: pt(lm, 468) || pt(lm, 159),
-          rightEye: pt(lm, 473) || pt(lm, 386),
+          leftEye: pt(lm, 468, 159),
+          rightEye: pt(lm, 473, 386),
           leftBrow: pt(lm, 105),
           rightBrow: pt(lm, 334),
           noseTip: pt(lm, 1),

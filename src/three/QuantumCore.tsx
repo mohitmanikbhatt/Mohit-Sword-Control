@@ -96,7 +96,10 @@ export function QuantumCore() {
       const gx = swarmState.targetX * 0.45;
       const gy = swarmState.targetY * 0.45;
       const gz = swarmState.targetZ * 0.4;
-      groupRef.current.position.lerp(new THREE.Vector3(gx, gy, gz), 1 - Math.exp(-7 * dt));
+      const posAlpha = 1 - Math.exp(-7 * dt);
+      groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, gx, posAlpha);
+      groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, gy, posAlpha);
+      groupRef.current.position.z = THREE.MathUtils.lerp(groupRef.current.position.z, gz, posAlpha);
 
       // Keep core compact during MOHIT_SEAL so letters stay super readable
       const targetScale =

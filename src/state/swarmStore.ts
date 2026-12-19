@@ -488,6 +488,8 @@ export function toggleShowcaseMode(): void {
   swarmState.showcaseMode = !swarmState.showcaseMode;
   if (swarmState.showcaseMode && !swarmState.cinematicOrbit) {
     swarmState.cinematicOrbit = true;
+  } else if (!swarmState.showcaseMode) {
+    swarmState.housePartyMode = false;
   }
   notifySwarmUI();
 }

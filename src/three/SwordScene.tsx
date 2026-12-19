@@ -27,7 +27,8 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
   const smoothedFov = useRef(50);
   const orbitAngleRef = useRef(0);
   const lastResetSeqRef = useRef(swarmState.resetCameraSeq);
-  const bgColorRef = useRef(new THREE.Color('#03070a'));
+  const bgColorRef = useRef(new THREE.Color('#02070d'));
+  const targetBgColorRef = useRef(new THREE.Color('#02070d'));
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -41,7 +42,8 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
       dragRef.current.pitchOffset = 0;
     }
 
-    bgColorRef.current.lerp(new THREE.Color(theme.bgHex), 1 - Math.exp(-4 * dt));
+    targetBgColorRef.current.set(theme.bgHex);
+    bgColorRef.current.lerp(targetBgColorRef.current, 1 - Math.exp(-4 * dt));
     scene.background = bgColorRef.current;
 
     const breathX = Math.sin(t * 0.45) * 0.2;
@@ -140,7 +142,7 @@ export function SwordScene() {
       }}
     >
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={[1, 1.35]}
         camera={{ position: [0, 0, 18], fov: 50, near: 0.1, far: 160 }}
         gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
         style={{ width: '100%', height: '100%', background: '#03070a' }}

@@ -20,11 +20,19 @@ const LOCAL_FACE_MODEL = `${import.meta.env.BASE_URL}mediapipe/face_landmarker.t
 const REMOTE_FACE_MODEL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
-const DETECT_INTERVAL_MS = 34; // ~29 Hz hand inference
-const FACE_INTERVAL_MS = 105; // ~9.5 Hz facial expression inference (low CPU overhead)
+const DETECT_INTERVAL_MS = 38; // ~26 Hz hand inference keeps WebGL rendering smooth
+const FACE_INTERVAL_MS = 160; // ~6 Hz facial expression inference on CPU delegate (zero GPU contention)
 const HAND_LOSS_GRACE_MS = 360;
 const SECOND_HAND_GRACE_MS = 260;
 const FOV_HALF_TAN = Math.tan((50 * Math.PI) / 360);
+
+let sharedVisionPromise: ReturnType<typeof FilesetResolver.forVisionTasks> | null = null;
+function getVisionResolver() {
+  if (!sharedVisionPromise) {
+    sharedVisionPromise = FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
+  }
+  return sharedVisionPromise;
+}
 
 function mapWebcamToWorld(
   normX: number,
@@ -60,7 +68,7 @@ function getTrackingErrorMessage(error: unknown): string {
 }
 
 async function createHandLandmarker(): Promise<HandLandmarker> {
-  const vision = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
+  const vision = await getVisionResolver();
   const modelUrls = [LOCAL_HAND_MODEL, REMOTE_HAND_MODEL];
 
   for (const modelAssetPath of modelUrls) {
@@ -84,23 +92,21 @@ async function createHandLandmarker(): Promise<HandLandmarker> {
 
 async function createFaceLandmarker(): Promise<FaceLandmarker | null> {
   try {
-    const vision = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}mediapipe/wasm`);
+    const vision = await getVisionResolver();
     const modelUrls = [LOCAL_FACE_MODEL, REMOTE_FACE_MODEL];
     for (const modelAssetPath of modelUrls) {
-      for (const delegate of ['GPU', 'CPU'] as const) {
-        try {
-          return await FaceLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath, delegate },
-            runningMode: 'VIDEO',
-            numFaces: 1,
-            outputFaceBlendshapes: true,
-            minFaceDetectionConfidence: 0.45,
-            minFacePresenceConfidence: 0.45,
-            minTrackingConfidence: 0.45,
-          });
-        } catch {
-          // Try next delegate or fallback URL
-        }
+      try {
+        return await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath, delegate: 'CPU' },
+          runningMode: 'VIDEO',
+          numFaces: 1,
+          outputFaceBlendshapes: true,
+          minFaceDetectionConfidence: 0.45,
+          minFacePresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45,
+        });
+      } catch {
+        // Try fallback URL
       }
     }
   } catch {
@@ -117,7 +123,9 @@ export function useHandTracking() {
   const rafRef = useRef<number | null>(null);
   const lastVideoTimeRef = useRef<number>(-1);
   const lastDetectMsRef = useRef<number>(0);
+  const lastHandTsRef = useRef<number>(0);
   const lastFaceMsRef = useRef<number>(0);
+  const lastFaceTsRef = useRef<number>(0);
   const lastHandSeenMsRef = useRef<number>(0);
   const lastSecondHandSeenMsRef = useRef<number>(0);
   const trackingSessionRef = useRef(0);
@@ -297,11 +305,13 @@ export function useHandTracking() {
         ) {
           lastVideoTimeRef.current = vid.currentTime;
           lastDetectMsRef.current = nowMs;
+          const handTs = Math.max(lastHandTsRef.current + 1, Math.round(nowMs));
+          lastHandTsRef.current = handTs;
 
           // 1. Dual-Hand Detection
           let result;
           try {
-            result = detector.detectForVideo(vid, nowMs);
+            result = detector.detectForVideo(vid, handTs);
           } catch (err) {
             stopTracking();
             setErrorMessage(getTrackingErrorMessage(err));
@@ -435,12 +445,14 @@ export function useHandTracking() {
             clapStartMs = 0;
           }
 
-          // 2. Facial Expression AI (~9.5 Hz)
+          // 2. Facial Expression AI (~6 Hz on CPU delegate)
           const faceDetector = faceLandmarkerRef.current;
           if (swarmState.expressionEnabled && faceDetector && nowMs - lastFaceMsRef.current >= FACE_INTERVAL_MS) {
             lastFaceMsRef.current = nowMs;
+            const faceTs = Math.max(lastFaceTsRef.current + 1, Math.round(nowMs));
+            lastFaceTsRef.current = faceTs;
             try {
-              const faceRes = faceDetector.detectForVideo(vid, nowMs);
+              const faceRes = faceDetector.detectForVideo(vid, faceTs);
               if (faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0) {
                 const expr = classifyFaceExpression(faceRes);
                 swarmState.faceDetected = true;

@@ -8,6 +8,7 @@ const STAR_COUNT = 2000;
 
 export function Starfield() {
   const pointsRef = useRef<THREE.Points>(null);
+  const targetColorRef = useRef(new THREE.Color('#ffffff'));
 
   const { positions, colors } = useMemo(() => {
     const pos = new Float32Array(STAR_COUNT * 3);
@@ -48,7 +49,8 @@ export function Starfield() {
       pointsRef.current.rotation.z += delta * (swarmState.overdriveMode ? 0.04 : 0.004);
       const mat = pointsRef.current.material as THREE.PointsMaterial;
       const theme = QI_THEMES[swarmState.themeId];
-      mat.color.lerp(new THREE.Color(theme.hotHex), 0.06);
+      targetColorRef.current.set(theme.hotHex);
+      mat.color.lerp(targetColorRef.current, 0.06);
       mat.size = swarmState.overdriveMode ? 0.19 : 0.14;
     }
   });

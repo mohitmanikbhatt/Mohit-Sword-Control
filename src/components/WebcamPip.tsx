@@ -22,8 +22,6 @@ function drawHandSkeleton(
   ctx.save();
   ctx.strokeStyle = lineColor;
   ctx.lineWidth = 2;
-  ctx.shadowColor = lineColor;
-  ctx.shadowBlur = 6;
   for (const [a, b] of HAND_CONNECTIONS) {
     ctx.beginPath();
     ctx.moveTo(lm[a].x * w, lm[a].y * h);
