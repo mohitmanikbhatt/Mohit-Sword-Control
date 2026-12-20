@@ -54,6 +54,8 @@ body,
 
 /* --- Sleek Top Header Rail --- */
 .top-rail {
+  position: relative;
+  z-index: 35;
   display: flex;
   align-items: center;
   justify-content: space-between;
