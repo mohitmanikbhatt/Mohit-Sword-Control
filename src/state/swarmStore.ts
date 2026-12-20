@@ -280,6 +280,12 @@ export interface SwarmSharedState {
   showcaseMode: boolean;
   cameraZoom: number;
   resetCameraSeq: number;
+  camRightX: number;
+  camRightY: number;
+  camRightZ: number;
+  camUpX: number;
+  camUpY: number;
+  camUpZ: number;
   audioMuted: boolean;
   bladeSurgeLocked: boolean;
   ribbonDirection: 1 | -1;
@@ -338,6 +344,12 @@ export const swarmState: SwarmSharedState = {
   showcaseMode: false,
   cameraZoom: 18,
   resetCameraSeq: 0,
+  camRightX: 1,
+  camRightY: 0,
+  camRightZ: 0,
+  camUpX: 0,
+  camUpY: 1,
+  camUpZ: 0,
   audioMuted: false,
   bladeSurgeLocked: false,
   ribbonDirection: 1,

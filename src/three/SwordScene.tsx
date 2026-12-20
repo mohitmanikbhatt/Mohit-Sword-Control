@@ -73,6 +73,16 @@ function CameraRig({ dragRef }: { dragRef: React.MutableRefObject<CameraDragStat
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, camLerp);
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, camLerp);
     camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+
+    // Publish camera screen-plane basis so hand & pointer tracking align at any 3D orbit angle
+    const el = camera.matrixWorld.elements;
+    swarmState.camRightX = el[0];
+    swarmState.camRightY = el[1];
+    swarmState.camRightZ = el[2];
+    swarmState.camUpX = el[4];
+    swarmState.camUpY = el[5];
+    swarmState.camUpZ = el[6];
 
     const targetFov = 50 + Math.min(swarmState.avgSpeed * 0.25, 6);
     smoothedFov.current = THREE.MathUtils.lerp(smoothedFov.current, targetFov, 1 - Math.exp(-4 * dt));

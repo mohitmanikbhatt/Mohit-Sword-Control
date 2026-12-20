@@ -35,6 +35,7 @@ export function TargetCursor() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
+    const camQuat = state.camera.quaternion;
     const theme = QI_THEMES[swarmState.themeId];
     const exprBoost = 1 + swarmState.expressionIntensity * 0.25;
 
@@ -65,18 +66,21 @@ export function TargetCursor() {
       core1Ref.current.visible = vis1;
 
       ring1Ref.current.position.set(swarmState.targetX, swarmState.targetY, swarmState.targetZ);
-      ring1Ref.current.rotation.z = t * 1.9;
+      ring1Ref.current.quaternion.copy(camQuat);
+      ring1Ref.current.rotateZ(t * 1.9);
       ring1Ref.current.scale.setScalar(pulse);
       (ring1Ref.current.material as THREE.MeshBasicMaterial).color.set(theme.secondaryHex);
       (ring1Ref.current.material as THREE.MeshBasicMaterial).opacity = opacity1Ref.current * 0.72;
 
       seg1Ref.current.position.copy(ring1Ref.current.position);
-      seg1Ref.current.rotation.z = -t * 2.6;
+      seg1Ref.current.quaternion.copy(camQuat);
+      seg1Ref.current.rotateZ(-t * 2.6);
       seg1Ref.current.scale.setScalar(pulse * 1.32);
       (seg1Ref.current.material as THREE.MeshBasicMaterial).color.set(theme.primaryHex);
       (seg1Ref.current.material as THREE.MeshBasicMaterial).opacity = opacity1Ref.current * 0.45;
 
       core1Ref.current.position.copy(ring1Ref.current.position);
+      core1Ref.current.quaternion.copy(camQuat);
       (core1Ref.current.material as THREE.MeshBasicMaterial).color.set(theme.primaryHex);
       (core1Ref.current.material as THREE.MeshBasicMaterial).opacity = opacity1Ref.current * 0.9;
     }
@@ -88,18 +92,21 @@ export function TargetCursor() {
       core2Ref.current.visible = vis2;
 
       ring2Ref.current.position.set(h2x, h2y, h2z);
-      ring2Ref.current.rotation.z = -t * 1.9;
+      ring2Ref.current.quaternion.copy(camQuat);
+      ring2Ref.current.rotateZ(-t * 1.9);
       ring2Ref.current.scale.setScalar(pulse);
       (ring2Ref.current.material as THREE.MeshBasicMaterial).color.set(theme.primaryHex);
       (ring2Ref.current.material as THREE.MeshBasicMaterial).opacity = opacity2Ref.current * 0.72;
 
       seg2Ref.current.position.copy(ring2Ref.current.position);
-      seg2Ref.current.rotation.z = t * 2.6;
+      seg2Ref.current.quaternion.copy(camQuat);
+      seg2Ref.current.rotateZ(t * 2.6);
       seg2Ref.current.scale.setScalar(pulse * 1.32);
       (seg2Ref.current.material as THREE.MeshBasicMaterial).color.set(theme.secondaryHex);
       (seg2Ref.current.material as THREE.MeshBasicMaterial).opacity = opacity2Ref.current * 0.45;
 
       core2Ref.current.position.copy(ring2Ref.current.position);
+      core2Ref.current.quaternion.copy(camQuat);
       (core2Ref.current.material as THREE.MeshBasicMaterial).color.set(theme.secondaryHex);
       (core2Ref.current.material as THREE.MeshBasicMaterial).opacity = opacity2Ref.current * 0.9;
     }

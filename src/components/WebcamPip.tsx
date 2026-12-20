@@ -11,11 +11,17 @@ const HAND_CONNECTIONS: [number, number][] = [
   [0, 17],
 ];
 
+interface CoverRect {
+  ox: number;
+  oy: number;
+  dw: number;
+  dh: number;
+}
+
 function drawHandSkeleton(
   ctx: CanvasRenderingContext2D,
   lm: LandmarkPoint[],
-  w: number,
-  h: number,
+  rect: CoverRect,
   lineColor: string,
   tipColor: string
 ) {
@@ -24,8 +30,8 @@ function drawHandSkeleton(
   ctx.lineWidth = 2;
   for (const [a, b] of HAND_CONNECTIONS) {
     ctx.beginPath();
-    ctx.moveTo(lm[a].x * w, lm[a].y * h);
-    ctx.lineTo(lm[b].x * w, lm[b].y * h);
+    ctx.moveTo(rect.ox + lm[a].x * rect.dw, rect.oy + lm[a].y * rect.dh);
+    ctx.lineTo(rect.ox + lm[b].x * rect.dw, rect.oy + lm[b].y * rect.dh);
     ctx.stroke();
   }
 
@@ -33,7 +39,7 @@ function drawHandSkeleton(
     const isTip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
     ctx.fillStyle = isTip ? tipColor : lineColor;
     ctx.beginPath();
-    ctx.arc(lm[i].x * w, lm[i].y * h, isTip ? 3.2 : 2.2, 0, Math.PI * 2);
+    ctx.arc(rect.ox + lm[i].x * rect.dw, rect.oy + lm[i].y * rect.dh, isTip ? 3.2 : 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -54,12 +60,27 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
 
     const drawOverlay = () => {
       const canvas = canvasRef.current;
+      const vid = videoRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
           const w = canvas.width;
           const h = canvas.height;
           ctx.clearRect(0, 0, w, h);
+
+          // Match CSS object-fit: cover crop/scale so landmarks align 1:1 with video at any webcam aspect ratio
+          const vw = vid && vid.videoWidth > 0 ? vid.videoWidth : w;
+          const vh = vid && vid.videoHeight > 0 ? vid.videoHeight : h;
+          const scale = Math.max(w / vw, h / vh);
+          const dw = vw * scale;
+          const dh = vh * scale;
+          const rect: CoverRect = {
+            ox: (w - dw) * 0.5,
+            oy: (h - dh) * 0.5,
+            dw,
+            dh,
+          };
+
           const theme = QI_THEMES[swarmState.themeId];
 
           // 1. Iron Man Biometric Face-Lock Scanner Overlay
@@ -70,10 +91,9 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
             ctx.lineWidth = 1.25;
             ctx.globalAlpha = 0.78;
 
-            // Eye scanner reticles + crosshairs
             for (const eye of [fv.leftEye, fv.rightEye]) {
-              const ex = eye.x * w;
-              const ey = eye.y * h;
+              const ex = rect.ox + eye.x * rect.dw;
+              const ey = rect.oy + eye.y * rect.dh;
               ctx.beginPath();
               ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
               ctx.stroke();
@@ -85,11 +105,10 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
               ctx.stroke();
             }
 
-            // Helmet Target Box around face bounds
-            const minX = Math.min(fv.leftCheek.x, fv.rightCheek.x) * w - 6;
-            const maxX = Math.max(fv.leftCheek.x, fv.rightCheek.x) * w + 6;
-            const minY = Math.min(fv.leftBrow.y, fv.rightBrow.y) * h - 12;
-            const maxY = fv.chin.y * h + 6;
+            const minX = rect.ox + Math.min(fv.leftCheek.x, fv.rightCheek.x) * rect.dw - 6;
+            const maxX = rect.ox + Math.max(fv.leftCheek.x, fv.rightCheek.x) * rect.dw + 6;
+            const minY = rect.oy + Math.min(fv.leftBrow.y, fv.rightBrow.y) * rect.dh - 12;
+            const maxY = rect.oy + fv.chin.y * rect.dh + 6;
             const corner = 8;
 
             ctx.strokeStyle = theme.secondaryHex;
@@ -120,17 +139,17 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
             ctx.lineWidth = 1.6;
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
-            ctx.moveTo(lm1[9].x * w, lm1[9].y * h);
-            ctx.lineTo(lm2[9].x * w, lm2[9].y * h);
+            ctx.moveTo(rect.ox + lm1[9].x * rect.dw, rect.oy + lm1[9].y * rect.dh);
+            ctx.lineTo(rect.ox + lm2[9].x * rect.dw, rect.oy + lm2[9].y * rect.dh);
             ctx.stroke();
             ctx.restore();
           }
 
           if (lm1 && lm1.length >= 21) {
-            drawHandSkeleton(ctx, lm1, w, h, theme.primaryHex, theme.secondaryHex);
+            drawHandSkeleton(ctx, lm1, rect, theme.primaryHex, theme.secondaryHex);
           }
           if (lm2 && lm2.length >= 21) {
-            drawHandSkeleton(ctx, lm2, w, h, theme.secondaryHex, theme.hotHex);
+            drawHandSkeleton(ctx, lm2, rect, theme.secondaryHex, theme.hotHex);
           }
         }
       }
@@ -139,7 +158,7 @@ export function WebcamPip({ videoRef, visible, aiReady }: WebcamPipProps) {
 
     rafId = requestAnimationFrame(drawOverlay);
     return () => cancelAnimationFrame(rafId);
-  }, [visible]);
+  }, [visible, videoRef]);
 
   const theme = QI_THEMES[swarmState.themeId];
   const handStatus = !aiReady
