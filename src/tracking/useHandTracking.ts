@@ -20,10 +20,10 @@ const LOCAL_FACE_MODEL = `${import.meta.env.BASE_URL}mediapipe/face_landmarker.t
 const REMOTE_FACE_MODEL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
-const DETECT_INTERVAL_MS = 38;
-const FACE_INTERVAL_MS = 180;
-const HAND_LOSS_GRACE_MS = 360;
-const SECOND_HAND_GRACE_MS = 260;
+const BASE_HAND_INTERVAL_MS = 42; // ~24 Hz smooth CPU inference; interpolated to 60+ FPS in SwordSwarm
+const BASE_FACE_INTERVAL_MS = 220; // ~4.5 Hz facial expression scan
+const HAND_LOSS_GRACE_MS = 380;
+const SECOND_HAND_GRACE_MS = 280;
 const FOV_HALF_TAN = Math.tan((50 * Math.PI) / 360);
 
 let sharedVisionPromise: ReturnType<typeof FilesetResolver.forVisionTasks> | null = null;
@@ -73,13 +73,13 @@ function getTrackingErrorMessage(error: unknown): string {
     return 'Camera unavailable. Drag to orbit, move mouse, or use keyboard controls.';
   }
   if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-    return 'Camera permission was blocked or denied. Allow camera access in your browser settings and click Cam Off to retry.';
+    return 'Camera permission was blocked or denied. Allow camera access in your browser settings and click Cam to retry.';
   }
   if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
     return 'No webcam device found. Connect a camera or use mouse & hotkeys.';
   }
   if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
-    return 'Webcam is busy in another app (Zoom/Teams/OBS). Close it there and click Cam Off to retry.';
+    return 'Webcam is busy in another app (Zoom/Teams/OBS). Close it there and click Cam to retry.';
   }
   if (error.name === 'SecurityError') {
     return 'Camera access requires localhost or HTTPS.';
@@ -92,8 +92,8 @@ async function openCameraStream(): Promise<MediaStream> {
     return await withTimeout(
       navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
+          width: { ideal: 480 },
+          height: { ideal: 360 },
           facingMode: 'user',
         },
         audio: false,
@@ -102,7 +102,6 @@ async function openCameraStream(): Promise<MediaStream> {
       'Camera open'
     );
   } catch (err) {
-    // Retry with relaxed constraints if specific resolution/facingMode was rejected
     if (err instanceof Error && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
       return await withTimeout(
         navigator.mediaDevices.getUserMedia({ video: true, audio: false }),
@@ -114,23 +113,27 @@ async function openCameraStream(): Promise<MediaStream> {
   }
 }
 
+/**
+ * Defaults to CPU (XNNPACK SIMD WASM) FIRST so MediaPipe never contends or
+ * deadlocks with Three.js's active WebGL2 rendering context on Windows/laptops.
+ */
 async function createHandLandmarker(): Promise<HandLandmarker> {
   const vision = await withTimeout(getVisionResolver(), 10000, 'MediaPipe WASM');
   const modelUrls = [LOCAL_HAND_MODEL, REMOTE_HAND_MODEL];
 
   for (const modelAssetPath of modelUrls) {
-    for (const delegate of ['GPU', 'CPU'] as const) {
+    for (const delegate of ['CPU', 'GPU'] as const) {
       try {
         return await withTimeout(
           HandLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath, delegate },
             runningMode: 'VIDEO',
             numHands: 2,
-            minHandDetectionConfidence: 0.4,
-            minHandPresenceConfidence: 0.4,
-            minTrackingConfidence: 0.42,
+            minHandDetectionConfidence: 0.38,
+            minHandPresenceConfidence: 0.38,
+            minTrackingConfidence: 0.4,
           }),
-          delegate === 'GPU' ? 5000 : 10000,
+          8000,
           `HandLandmarker (${delegate})`
         );
       } catch {
@@ -153,9 +156,9 @@ async function createFaceLandmarker(): Promise<FaceLandmarker | null> {
             runningMode: 'VIDEO',
             numFaces: 1,
             outputFaceBlendshapes: true,
-            minFaceDetectionConfidence: 0.45,
-            minFacePresenceConfidence: 0.45,
-            minTrackingConfidence: 0.45,
+            minFaceDetectionConfidence: 0.42,
+            minFacePresenceConfidence: 0.42,
+            minTrackingConfidence: 0.42,
           }),
           9000,
           'FaceLandmarker'
@@ -175,9 +178,9 @@ export function useHandTracking() {
   const landmarkerRef = useRef<HandLandmarker | null>(null);
   const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const rafRef = useRef<number | null>(null);
+  const timerRef = useRef<number | null>(null);
   const lastVideoTimeRef = useRef<number>(-1);
-  const lastDetectMsRef = useRef<number>(0);
+  const staleTicksRef = useRef<number>(0);
   const lastHandTsRef = useRef<number>(0);
   const lastFaceMsRef = useRef<number>(0);
   const lastFaceTsRef = useRef<number>(0);
@@ -187,12 +190,12 @@ export function useHandTracking() {
   const trackingSessionRef = useRef(0);
   const startingRef = useRef(false);
 
-  const filterX = useRef(new OneEuroFilter(1.25, 0.06));
-  const filterY = useRef(new OneEuroFilter(1.25, 0.06));
-  const filterZ = useRef(new OneEuroFilter(1.25, 0.06));
-  const filterX2 = useRef(new OneEuroFilter(1.25, 0.06));
-  const filterY2 = useRef(new OneEuroFilter(1.25, 0.06));
-  const filterZ2 = useRef(new OneEuroFilter(1.25, 0.06));
+  const filterX = useRef(new OneEuroFilter(1.4, 0.07));
+  const filterY = useRef(new OneEuroFilter(1.4, 0.07));
+  const filterZ = useRef(new OneEuroFilter(1.4, 0.07));
+  const filterX2 = useRef(new OneEuroFilter(1.4, 0.07));
+  const filterY2 = useRef(new OneEuroFilter(1.4, 0.07));
+  const filterZ2 = useRef(new OneEuroFilter(1.4, 0.07));
   const debouncer = useRef(new GestureDebouncer(swarmState.mode, 3));
 
   const [status, setStatus] = useState<TrackingStatus>('idle');
@@ -203,9 +206,9 @@ export function useHandTracking() {
     trackingSessionRef.current += 1;
     startingRef.current = false;
 
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
 
     if (streamRef.current) {
@@ -234,6 +237,7 @@ export function useHandTracking() {
     swarmState.expressionIntensity = 0.15;
 
     lastVideoTimeRef.current = -1;
+    staleTicksRef.current = 0;
     lastHandSeenMsRef.current = 0;
     lastSecondHandSeenMsRef.current = 0;
     slowBackoffMsRef.current = 0;
@@ -281,7 +285,7 @@ export function useHandTracking() {
         () => {
           if (streamRef.current !== stream) return;
           stopTracking();
-          setErrorMessage('Camera disconnected. Reconnect it and click Cam Off to resume.');
+          setErrorMessage('Camera disconnected. Reconnect it and click Cam to resume.');
           setStatus('error');
         },
         { once: true }
@@ -332,12 +336,15 @@ export function useHandTracking() {
       debouncer.current.sync(swarmState.mode);
       startingRef.current = false;
       lastVideoTimeRef.current = -1;
-      lastDetectMsRef.current = 0;
+      staleTicksRef.current = 0;
       lastFaceMsRef.current = 0;
 
       let clapStartMs = 0;
       let clapCooldownUntil = 0;
-      const detectLoop = () => {
+
+      // Clean setTimeout-driven loop yields to rAF so Three.js never stutters or deadlocks
+      const detectTick = () => {
+        if (session !== trackingSessionRef.current) return;
         const vid = videoRef.current;
         const detector = landmarkerRef.current;
 
@@ -349,20 +356,26 @@ export function useHandTracking() {
 
         const nowMs = performance.now();
         const handInterval =
-          (swarmState.lowPowerActive ? 68 : DETECT_INTERVAL_MS) + slowBackoffMsRef.current;
+          (swarmState.lowPowerActive ? 68 : BASE_HAND_INTERVAL_MS) + slowBackoffMsRef.current;
         const faceInterval =
-          (swarmState.lowPowerActive ? 280 : FACE_INTERVAL_MS) + slowBackoffMsRef.current * 2;
+          (swarmState.lowPowerActive ? 320 : BASE_FACE_INTERVAL_MS) + slowBackoffMsRef.current * 2;
 
-        const frameReady =
-          vid.readyState >= 2 &&
-          vid.videoWidth > 0 &&
-          vid.videoHeight > 0 &&
-          vid.currentTime !== lastVideoTimeRef.current;
+        const hasFrame = vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0;
+        const timeAdvanced = vid.currentTime !== lastVideoTimeRef.current;
+        if (!timeAdvanced && hasFrame) {
+          staleTicksRef.current += 1;
+        } else {
+          staleTicksRef.current = 0;
+        }
 
-        // Alternate Hand vs Face inference across frames so neither can stall/hang the UI thread
-        if (frameReady && nowMs - lastDetectMsRef.current >= handInterval) {
+        let ranHandThisTick = false;
+        let lastInferDuration = 0;
+
+        if (hasFrame && (timeAdvanced || staleTicksRef.current >= 10)) {
           lastVideoTimeRef.current = vid.currentTime;
-          lastDetectMsRef.current = nowMs;
+          staleTicksRef.current = 0;
+          ranHandThisTick = true;
+
           const handTs = Math.max(lastHandTsRef.current + 1, Math.round(nowMs));
           lastHandTsRef.current = handTs;
 
@@ -370,15 +383,14 @@ export function useHandTracking() {
           let result;
           try {
             result = detector.detectForVideo(vid, handTs);
-          } catch (err) {
-            stopTracking();
-            setErrorMessage(getTrackingErrorMessage(err));
-            setStatus('error');
+          } catch {
+            // Skip single transient frame error instead of killing the camera session
+            timerRef.current = window.setTimeout(detectTick, handInterval + 40);
             return;
           }
-          const inferMs = performance.now() - t0;
-          if (inferMs > 42) {
-            slowBackoffMsRef.current = Math.min(50, slowBackoffMsRef.current + 10);
+          lastInferDuration = performance.now() - t0;
+          if (lastInferDuration > 45) {
+            slowBackoffMsRef.current = Math.min(55, slowBackoffMsRef.current + 10);
           } else if (slowBackoffMsRef.current > 0) {
             slowBackoffMsRef.current = Math.max(0, slowBackoffMsRef.current - 2);
           }
@@ -452,9 +464,14 @@ export function useHandTracking() {
               halfH
             );
 
-            swarmState.targetX = filterX.current.filter(rawWorldX, nowSec);
-            swarmState.targetY = filterY.current.filter(rawWorldY, nowSec);
-            swarmState.targetZ = filterZ.current.filter(rawWorldZ, nowSec);
+            swarmState.rawTargetX = filterX.current.filter(rawWorldX, nowSec);
+            swarmState.rawTargetY = filterY.current.filter(rawWorldY, nowSec);
+            swarmState.rawTargetZ = filterZ.current.filter(rawWorldZ, nowSec);
+            if (!wasDetected) {
+              swarmState.targetX = swarmState.rawTargetX;
+              swarmState.targetY = swarmState.rawTargetY;
+              swarmState.targetZ = swarmState.rawTargetZ;
+            }
 
             if (result.landmarks.length > 1) {
               const lm2 = result.landmarks[1];
@@ -465,7 +482,8 @@ export function useHandTracking() {
                 halfW,
                 halfH
               );
-              if (!swarmState.secondHandDetected) {
+              const wasSecond = swarmState.secondHandDetected;
+              if (!wasSecond) {
                 filterX2.current.reset(rawX2, nowSec);
                 filterY2.current.reset(rawY2, nowSec);
                 filterZ2.current.reset(rawZ2, nowSec);
@@ -477,9 +495,14 @@ export function useHandTracking() {
               swarmState.secondGestureLabel = second.mode
                 ? GESTURE_LABELS[second.mode].shortTitle
                 : 'Hand 2';
-              swarmState.secondHandX = filterX2.current.filter(rawX2, nowSec);
-              swarmState.secondHandY = filterY2.current.filter(rawY2, nowSec);
-              swarmState.secondHandZ = filterZ2.current.filter(rawZ2, nowSec);
+              swarmState.rawSecondX = filterX2.current.filter(rawX2, nowSec);
+              swarmState.rawSecondY = filterY2.current.filter(rawY2, nowSec);
+              swarmState.rawSecondZ = filterZ2.current.filter(rawZ2, nowSec);
+              if (!wasSecond) {
+                swarmState.secondHandX = swarmState.rawSecondX;
+                swarmState.secondHandY = swarmState.rawSecondY;
+                swarmState.secondHandZ = swarmState.rawSecondZ;
+              }
 
               const palmDist = Math.hypot(
                 landmarks[9].x - lm2[9].x,
@@ -515,10 +538,12 @@ export function useHandTracking() {
             swarmState.secondLandmarks = null;
             clapStartMs = 0;
           }
-        } else if (
-          vid.readyState >= 2 &&
-          vid.videoWidth > 0 &&
-          vid.videoHeight > 0 &&
+        }
+
+        // Run FaceLandmarker only when HandLandmarker didn't just run heavy work
+        if (
+          hasFrame &&
+          (!ranHandThisTick || lastInferDuration < 26) &&
           swarmState.expressionEnabled &&
           faceLandmarkerRef.current &&
           nowMs - lastFaceMsRef.current >= faceInterval
@@ -549,10 +574,10 @@ export function useHandTracking() {
           }
         }
 
-        rafRef.current = requestAnimationFrame(detectLoop);
+        timerRef.current = window.setTimeout(detectTick, handInterval);
       };
 
-      rafRef.current = requestAnimationFrame(detectLoop);
+      timerRef.current = window.setTimeout(detectTick, 16);
     } catch (err) {
       if (session !== trackingSessionRef.current) return;
       stopTracking(false);

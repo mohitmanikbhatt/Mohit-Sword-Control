@@ -88,7 +88,17 @@ export function SwordSwarm() {
     material.uniforms.uSecondary.value.setRGB(...theme.secondaryRgb);
     material.uniforms.uHot.value.setRGB(...theme.hotRgb);
 
-    if (!swarmState.handDetected) {
+    if (swarmState.handDetected) {
+      const handLerp = 1 - Math.exp(-22.0 * dt);
+      swarmState.targetX += (swarmState.rawTargetX - swarmState.targetX) * handLerp;
+      swarmState.targetY += (swarmState.rawTargetY - swarmState.targetY) * handLerp;
+      swarmState.targetZ += (swarmState.rawTargetZ - swarmState.targetZ) * handLerp;
+      if (swarmState.secondHandDetected) {
+        swarmState.secondHandX += (swarmState.rawSecondX - swarmState.secondHandX) * handLerp;
+        swarmState.secondHandY += (swarmState.rawSecondY - swarmState.secondHandY) * handLerp;
+        swarmState.secondHandZ += (swarmState.rawSecondZ - swarmState.secondHandZ) * handLerp;
+      }
+    } else {
       const screenX = pointer.x * viewport.width * 0.45;
       const screenY = pointer.y * viewport.height * 0.45;
       const worldX = swarmState.camRightX * screenX + swarmState.camUpX * screenY;

@@ -1,10 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * Builds a low-poly Classical Immortal Jian (青霜仙剑) BufferGeometry oriented along +Y.
- * Vertex attributes:
- *  - position: 3D vertex coordinates (tip at +1.22, pommel at -0.36)
- *  - uv: (u = 0..1 edge-to-center indicator, v = 0..1 hilt-to-tip progress)
+ * Builds a sleek, razor-sharp Cyber-Immortal Jian (天工神剑) BufferGeometry oriented along +Y.
+ * Ultra-low-poly (~44 tris) for 60 FPS instanced rendering up to 2,000 blades.
  */
 export function createSwordGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
@@ -44,7 +42,7 @@ export function createSwordGeometry(): THREE.BufferGeometry {
       [0, y1, -rz1],
       [-rx1, y1, 0],
     ];
-    const uVals = [1.0, 0.1, 1.0, 0.1];
+    const uVals = [1.0, 0.08, 1.0, 0.08];
 
     for (let i = 0; i < 4; i++) {
       const next = (i + 1) % 4;
@@ -53,32 +51,32 @@ export function createSwordGeometry(): THREE.BufferGeometry {
     }
   };
 
-  // 1. Classical Jian double-edged tip: y = 0.48 -> 1.22
-  const tip: [number, number, number] = [0, 1.22, 0];
+  // 1. Needle-sharp double-edged tip: y = 0.54 -> 1.28
+  const tip: [number, number, number] = [0, 1.28, 0];
   const mid: [number, number, number][] = [
-    [0, 0.48, 0.028],
-    [0.068, 0.48, 0],
-    [0, 0.48, -0.028],
-    [-0.068, 0.48, 0],
+    [0, 0.54, 0.026],
+    [0.064, 0.54, 0],
+    [0, 0.54, -0.026],
+    [-0.064, 0.54, 0],
   ];
-  const midU = [1.0, 0.08, 1.0, 0.08];
+  const midU = [1.0, 0.06, 1.0, 0.06];
   for (let i = 0; i < 4; i++) {
     const next = (i + 1) % 4;
-    pushTri(mid[i], mid[next], tip, [midU[i], 0.58], [midU[next], 0.58], [1.0, 1.0]);
+    pushTri(mid[i], mid[next], tip, [midU[i], 0.6], [midU[next], 0.6], [1.0, 1.0]);
   }
 
-  // 2. Straight, slightly flared Jian blade body: y = 0.05 -> 0.48
-  addDiamondRing(0.05, 0.056, 0.022, 0.48, 0.068, 0.028, 0.28, 0.58);
+  // 2. Tapered cyber-jian blade body: y = 0.06 -> 0.54
+  addDiamondRing(0.06, 0.052, 0.02, 0.54, 0.064, 0.026, 0.3, 0.6);
 
-  // 3. Lotus-style Jian crossguard: y = -0.03 -> 0.05
-  addDiamondRing(-0.03, 0.14, 0.028, 0.015, 0.185, 0.032, 0.22, 0.26);
-  addDiamondRing(0.015, 0.185, 0.032, 0.05, 0.065, 0.024, 0.26, 0.28);
+  // 3. Swept dual-wing Stark/Lotus energy crossguard: y = -0.04 -> 0.06
+  addDiamondRing(-0.04, 0.125, 0.024, 0.015, 0.21, 0.03, 0.22, 0.27);
+  addDiamondRing(0.015, 0.21, 0.03, 0.06, 0.06, 0.022, 0.27, 0.3);
 
-  // 4. Classical Jian grip: y = -0.29 -> -0.03
-  addDiamondRing(-0.29, 0.026, 0.022, -0.03, 0.034, 0.026, 0.06, 0.22);
+  // 4. Tapered ergonomic grip: y = -0.3 -> -0.04
+  addDiamondRing(-0.3, 0.022, 0.02, -0.04, 0.032, 0.024, 0.07, 0.22);
 
-  // 5. Faceted lotus pommel: y = -0.36 -> -0.29
-  addDiamondRing(-0.36, 0.012, 0.012, -0.29, 0.042, 0.032, 0.0, 0.06);
+  // 5. Crystal diamond pommel: y = -0.38 -> -0.3
+  addDiamondRing(-0.38, 0.008, 0.008, -0.3, 0.044, 0.032, 0.0, 0.07);
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

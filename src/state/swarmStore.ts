@@ -246,6 +246,9 @@ export interface SwarmSharedState {
   targetX: number;
   targetY: number;
   targetZ: number;
+  rawTargetX: number;
+  rawTargetY: number;
+  rawTargetZ: number;
   handDetected: boolean;
   handCount: 0 | 1 | 2;
   webcamActive: boolean;
@@ -293,6 +296,9 @@ export interface SwarmSharedState {
   secondHandX: number;
   secondHandY: number;
   secondHandZ: number;
+  rawSecondX: number;
+  rawSecondY: number;
+  rawSecondZ: number;
 }
 
 export const MAX_SWORDS = 2000;
@@ -310,6 +316,9 @@ export const swarmState: SwarmSharedState = {
   targetX: 0,
   targetY: 0,
   targetZ: 0,
+  rawTargetX: 0,
+  rawTargetY: 0,
+  rawTargetZ: 0,
   handDetected: false,
   handCount: 0,
   webcamActive: false,
@@ -357,6 +366,9 @@ export const swarmState: SwarmSharedState = {
   secondHandX: 0,
   secondHandY: 0,
   secondHandZ: 0,
+  rawSecondX: 0,
+  rawSecondY: 0,
+  rawSecondZ: 0,
 };
 
 type Listener = () => void;

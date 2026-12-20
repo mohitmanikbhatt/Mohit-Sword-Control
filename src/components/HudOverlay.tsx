@@ -10,7 +10,6 @@ import {
   getCultivationRealm,
   MAX_SWORDS,
   OWNER_NAME,
-  OWNER_TITLE,
   resetCameraView,
   setQiTheme,
   setSwarmMode,
@@ -38,16 +37,19 @@ import { WebcamPip } from './WebcamPip';
 export function HudOverlay() {
   const [, setTick] = useState(0);
   const [toastText, setToastText] = useState<string | null>(
-    `STARK NEURAL OS · ${OWNER_NAME.toUpperCase()}`
+    `AETHERFORGE MK-X · ${OWNER_NAME.toUpperCase()}`
   );
   const [guideOpen, setGuideOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdInput, setCmdInput] = useState('');
   const [camAlertDismissed, setCamAlertDismissed] = useState(false);
   const bootedRef = useRef(false);
+  const cmdInputRef = useRef<HTMLInputElement | null>(null);
   const { videoRef, status, aiReady, startTracking, stopTracking, errorMessage } = useHandTracking();
 
   useEffect(() => {
-    const introTimer = window.setTimeout(() => setToastText(null), 3000);
+    const introTimer = window.setTimeout(() => setToastText(null), 2800);
     return () => window.clearTimeout(introTimer);
   }, []);
 
@@ -100,15 +102,15 @@ export function HudOverlay() {
           jarvisEngine.speak('Mohit Sovereign Seal engaged.');
         }
       }
-      if (swarmState.themeId !== prevTheme) {
-        prevTheme = swarmState.themeId;
-        showToast(`SUIT MATRIX: ${QI_THEMES[swarmState.themeId].name.toUpperCase()}`);
-      }
       if (swarmState.overdriveMode !== prevOverdrive) {
         prevOverdrive = swarmState.overdriveMode;
         showToast(
           swarmState.overdriveMode ? '⚡ HYPER OVERDRIVE · 2,000 BLADES' : 'OVERDRIVE STANDBY'
         );
+      }
+      if (swarmState.themeId !== prevTheme) {
+        prevTheme = swarmState.themeId;
+        showToast(`SUIT MATRIX: ${QI_THEMES[swarmState.themeId].name.toUpperCase()}`);
       }
       if (swarmState.showcaseMode !== prevShowcase) {
         prevShowcase = swarmState.showcaseMode;
@@ -157,6 +159,10 @@ export function HudOverlay() {
         target instanceof HTMLElement &&
         (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))
       ) {
+        if (e.key === 'Escape') {
+          setCmdOpen(false);
+          (target as HTMLElement).blur();
+        }
         return;
       }
 
@@ -185,8 +191,7 @@ export function HudOverlay() {
             : 'Overdrive standing down.',
           true
         );
-      }
-      else if (e.key === 'ArrowRight') cycleFormation(1);
+      } else if (e.key === 'ArrowRight') cycleFormation(1);
       else if (e.key === 'ArrowLeft') cycleFormation(-1);
       else if (e.key === '0') toggleDoubleHandMode();
       else if (k === 'f') toggleExpressionAI();
@@ -214,17 +219,22 @@ export function HudOverlay() {
       else if (k === 'c') toggleCinematicOrbit();
       else if (k === 'b') {
         const q = cycleQualityMode();
-        setToastText(`PERFORMANCE MODE: ${q.toUpperCase()}`);
-      }
-      else if (k === 'r') resetCameraView();
+        setToastText(`PERFORMANCE: ${q.toUpperCase()}`);
+      } else if (k === 'r') resetCameraView();
       else if (k === 's') toggleShowcaseMode();
       else if (k === 'a') {
         toggleAudioMute();
         qiAudio.syncMute();
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+        window.setTimeout(() => cmdInputRef.current?.focus(), 40);
       } else if (k === 'g' || e.key === '?') {
         setGuideOpen((prev) => !prev);
       } else if (e.key === 'Escape') {
         setGuideOpen(false);
+        setThemesOpen(false);
+        setCmdOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -269,8 +279,6 @@ export function HudOverlay() {
         aiSpeaking={swarmState.aiSpeaking}
         houseParty={swarmState.housePartyMode}
         overdrive={swarmState.overdriveMode}
-        reactorPower={reactorPower}
-        machSpeed={machSpeed}
       />
 
       {swarmState.zenMode ? (
@@ -294,139 +302,283 @@ export function HudOverlay() {
             </div>
           )}
 
-          {/* Top Bar: Stark AI Biometric Crest + Tactical Control Dock + Dual-Hand PiP */}
-          <div className="hud-top">
-            <div className="glass-card holo-card crest-card">
-              <div className="crest-row">
-                <div className="crest-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 36 36" width="36" height="36">
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r="16"
-                      fill="none"
-                      stroke={theme.primaryHex}
-                      strokeWidth="1.2"
-                      strokeDasharray="4 3"
-                    />
-                    <polygon
-                      points="18,6 28,24 8,24"
-                      fill="none"
-                      stroke={theme.secondaryHex}
-                      strokeWidth="1.1"
-                      opacity="0.8"
-                    />
-                    <path
-                      d="M18 5 L20.2 19.5 L24 22 L19.2 23 L18 30 L16.8 23 L12 22 L15.8 19.5 Z"
-                      fill={theme.primaryHex}
-                    />
-                  </svg>
-                </div>
-                <div className="crest-meta">
-                  <div className="crest-name-row">
-                    <span className="crest-name">{OWNER_NAME}</span>
-                    <span className="crest-rank">{realm.name}</span>
-                    <button
-                      className={`ai-pill-btn ${swarmState.aiPersona === 'JARVIS' ? 'jarvis' : 'friday'}`}
-                      onClick={() => {
-                        const next = toggleAiPersona();
-                        jarvisEngine.speak(
-                          next === 'JARVIS'
-                            ? 'J.A.R.V.I.S. active, Mr. Bhatt.'
-                            : 'F.R.I.D.A.Y. online, Boss.',
-                          true
-                        );
-                      }}
-                      title="Switch between J.A.R.V.I.S. and F.R.I.D.A.Y. (Key J)"
-                    >
-                      {swarmState.aiPersona === 'JARVIS' ? 'J.A.R.V.I.S.' : 'F.R.I.D.A.Y.'}
-                    </button>
-                  </div>
-                  <div className="crest-sub">
-                    <span>{OWNER_TITLE}</span>
-                    <span>·</span>
-                    <span style={{ color: theme.secondaryHex }}>
-                      {activeInfo.chinese} {activeInfo.title}
-                    </span>
-                  </div>
-                </div>
+          {/* 1. Sleek Top Floating Header Rail */}
+          <header className="top-rail">
+            {/* Left: Identity & Live Optics Pill */}
+            <div className="rail-module rail-identity">
+              <div className="crest-emblem" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="28" height="28">
+                  <circle cx="18" cy="18" r="15" fill="none" stroke={theme.primaryHex} strokeWidth="1.2" strokeDasharray="5 3" />
+                  <polygon points="18,6 27,23 9,23" fill="none" stroke={theme.secondaryHex} strokeWidth="1" opacity="0.85" />
+                  <path d="M18 5 L20 19.5 L23.5 22 L19 23 L18 30 L17 23 L12.5 22 L16 19.5 Z" fill={theme.primaryHex} />
+                </svg>
               </div>
-
-              {/* AI Voice Waveform & Status Log */}
-              <div className="ai-comm-bar">
-                <div className={`ai-wave ${swarmState.aiSpeaking || swarmState.micListening ? 'active' : ''}`}>
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
+              <div className="identity-text">
+                <div className="identity-top">
+                  <span className="crest-name">{OWNER_NAME}</span>
+                  <span className="crest-rank">{realm.name}</span>
                 </div>
-                <span className="ai-log-text">{swarmState.aiLog}</span>
-                <button
-                  className={`hud-btn mini-btn ${swarmState.voiceEnabled ? 'active' : ''}`}
-                  onClick={toggleAiVoice}
-                  title="Toggle AI Voice Speech Output"
-                >
-                  {swarmState.voiceEnabled ? 'TTS On' : 'TTS Off'}
-                </button>
-              </div>
-
-              {/* Command Input + Mic */}
-              <form className="ai-cmd-form" onSubmit={handleCommandSubmit}>
-                <input
-                  type="text"
-                  className="ai-cmd-input"
-                  value={cmdInput}
-                  onChange={(e) => setCmdInput(e.target.value)}
-                  placeholder={`Ask ${swarmState.aiPersona}: "arc core", "house party", "mark 85"...`}
-                />
-                <button type="submit" className="hud-btn mini-btn active">
-                  Run
-                </button>
-                <button
-                  type="button"
-                  className={`hud-btn mini-btn ${swarmState.micListening ? 'active mic-live' : ''}`}
-                  onClick={() => jarvisEngine.toggleVoiceCommands()}
-                  title="Voice Command Mic (Key V)"
-                >
-                  {swarmState.micListening ? 'Mic Live' : 'Mic (V)'}
-                </button>
-              </form>
-
-              <div className="crest-stats mono-telemetry">
-                <div className="stat-chip">
+                <div className="identity-sub mono-telemetry">
                   <span
                     className={`badge-dot ${
-                      swarmState.handCount === 2
-                        ? ''
-                        : swarmState.handDetected
-                          ? 'gold'
-                          : 'inactive'
+                      swarmState.handCount === 2 ? '' : swarmState.handDetected ? 'gold' : 'inactive'
                     }`}
                   />
                   <span>
                     {swarmState.handCount === 2
-                      ? 'HANDS 2/2 DUAL'
+                      ? '2 HANDS LINKED'
                       : swarmState.handDetected
-                        ? `HAND 1/2 · ${swarmState.detectedGestureLabel}`
+                        ? swarmState.detectedGestureLabel
                         : status === 'active'
                           ? aiReady
                             ? 'OPTICS READY'
-                            : 'BOOTING AI'
-                          : 'MANUAL'}
+                            : 'AI BOOTING'
+                          : 'CURSOR'}
+                  </span>
+                  <span className="sep">·</span>
+                  <span>
+                    <strong>{swarmState.fps}</strong> FPS{swarmState.lowPowerActive ? ' ECO' : ''}
                   </span>
                 </div>
-                <div className="stat-chip">
-                  <span style={{ color: theme.primaryHex }}>BIO</span>
-                  <strong>{swarmState.expressionLabel}</strong>
+              </div>
+            </div>
+
+            {/* Center: Active Formation & JARVIS / FRIDAY Neural Core */}
+            <div className="rail-module rail-center">
+              <div className="active-mode-badge">
+                <span className="mode-cn" style={{ color: theme.primaryHex }}>{activeInfo.chinese}</span>
+                <span className="mode-en">{activeInfo.title}</span>
+              </div>
+              <span className="sep">|</span>
+              <button
+                className={`ai-pill-btn ${swarmState.aiPersona === 'JARVIS' ? 'jarvis' : 'friday'}`}
+                onClick={() => {
+                  const next = toggleAiPersona();
+                  jarvisEngine.speak(
+                    next === 'JARVIS' ? 'J.A.R.V.I.S. active, Mr. Bhatt.' : 'F.R.I.D.A.Y. online, Boss.',
+                    true
+                  );
+                }}
+                title="Switch J.A.R.V.I.S. / F.R.I.D.A.Y. (Key J)"
+              >
+                {swarmState.aiPersona}
+              </button>
+              <div className={`ai-wave ${swarmState.aiSpeaking || swarmState.micListening ? 'active' : ''}`}>
+                <span /><span /><span /><span />
+              </div>
+              <button
+                className={`hud-btn ${swarmState.micListening ? 'active mic-live' : ''}`}
+                onClick={() => jarvisEngine.toggleVoiceCommands()}
+                title="Voice Command Mic (Key V)"
+              >
+                {swarmState.micListening ? 'Mic Live' : 'Mic'}
+              </button>
+              <button
+                className={`hud-btn ${cmdOpen ? 'active' : ''}`}
+                onClick={() => {
+                  setCmdOpen((v) => !v);
+                  window.setTimeout(() => cmdInputRef.current?.focus(), 40);
+                }}
+                title="Open AI Command Console (Key /)"
+              >
+                &gt;_ Cmd
+              </button>
+            </div>
+
+            {/* Right: Compact Action Cluster + Theme Popover */}
+            <div className="rail-module rail-actions">
+              <div className="theme-picker-wrap">
+                <button
+                  className="hud-btn theme-trigger"
+                  onClick={() => setThemesOpen((v) => !v)}
+                  title="Suit Matrix Themes (Key T)"
+                >
+                  <span
+                    className="theme-swatch"
+                    style={{ background: `linear-gradient(135deg, ${theme.primaryHex}, ${theme.secondaryHex})` }}
+                  />
+                  <span>Theme</span>
+                </button>
+                {themesOpen && (
+                  <div className="theme-popover glass-card">
+                    {QI_THEME_ORDER.map((id) => {
+                      const t = QI_THEMES[id];
+                      const active = swarmState.themeId === id;
+                      return (
+                        <button
+                          key={id}
+                          className={`theme-item ${active ? 'active' : ''}`}
+                          onClick={() => {
+                            setQiTheme(id);
+                            setThemesOpen(false);
+                          }}
+                        >
+                          <span
+                            className="theme-swatch"
+                            style={{ background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})` }}
+                          />
+                          <span>{t.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <button
+                className={`hud-btn ${swarmState.expressionEnabled ? 'active' : ''}`}
+                onClick={toggleExpressionAI}
+                title="Facial Expression AI (F)"
+              >
+                Face
+              </button>
+              <button
+                className={`hud-btn ${swarmState.cinematicOrbit ? 'active' : ''}`}
+                onClick={toggleCinematicOrbit}
+                title="360° Orbital Camera (C)"
+              >
+                Orbit
+              </button>
+              <button
+                className={`hud-btn ${swarmState.doubleHandMode || swarmState.handCount === 2 ? 'active' : ''}`}
+                onClick={toggleDoubleHandMode}
+                title="Dual-Hand Link (0)"
+              >
+                Dual
+              </button>
+              <button
+                className={`hud-btn ${swarmState.qualityMode === 'eco' || swarmState.lowPowerActive ? 'active' : ''}`}
+                onClick={() => {
+                  const q = cycleQualityMode();
+                  setToastText(`PERFORMANCE: ${q.toUpperCase()}`);
+                }}
+                title="Perf: Auto / Eco (Low-End) / Balanced / Ultra (B)"
+              >
+                {swarmState.qualityMode.toUpperCase()}
+              </button>
+              <button
+                className={`hud-btn ${!swarmState.audioMuted ? 'active' : ''}`}
+                onClick={() => {
+                  if (!qiAudio.isEnabled()) qiAudio.start();
+                  toggleAudioMute();
+                  qiAudio.syncMute();
+                }}
+                title="Ambient Synth (A)"
+              >
+                {swarmState.audioMuted ? 'Mute' : 'Audio'}
+              </button>
+              <button
+                className={`hud-btn ${showWebcam ? 'active' : ''}`}
+                onClick={() => {
+                  if (showWebcam) stopTracking();
+                  else {
+                    setCamAlertDismissed(false);
+                    void startTracking();
+                  }
+                }}
+                title="Toggle Optics Camera"
+              >
+                {status === 'loading' ? 'Cam...' : showWebcam ? 'Cam On' : 'Cam Off'}
+              </button>
+              <button className="hud-btn" onClick={() => setGuideOpen(true)} title="Codex (G)">
+                ?
+              </button>
+              <button className="hud-btn" onClick={toggleZenMode} title="Zen Mode (Z)">
+                Zen
+              </button>
+            </div>
+          </header>
+
+          {/* Optional Floating Command Spotlight Bar (clean, never permanently clutters scene) */}
+          {cmdOpen && (
+            <div className="cmd-spotlight glass-card">
+              <div className="cmd-log mono-telemetry">{swarmState.aiLog}</div>
+              <form className="ai-cmd-form" onSubmit={handleCommandSubmit}>
+                <input
+                  ref={cmdInputRef}
+                  type="text"
+                  className="ai-cmd-input"
+                  value={cmdInput}
+                  onChange={(e) => setCmdInput(e.target.value)}
+                  placeholder={`Command ${swarmState.aiPersona}: "arc core", "portal", "helix", "house party", "overdrive", "max power"...`}
+                />
+                <button type="submit" className="hud-btn active">Execute</button>
+                <button
+                  type="button"
+                  className={`hud-btn ${swarmState.voiceEnabled ? 'active' : ''}`}
+                  onClick={toggleAiVoice}
+                >
+                  {swarmState.voiceEnabled ? 'Voice On' : 'Voice Off'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* Middle Layer: Left Vertical Telemetry Wing + Right Camera Pod */}
+          <div className="mid-stage">
+            <aside className="left-wing">
+              <div className="wing-card">
+                <div className="wing-row">
+                  <span className="wing-lbl">CORE</span>
+                  <strong style={{ color: theme.secondaryHex }}>{reactorPower}%</strong>
                 </div>
-                <div className="stat-chip">
-                  <span style={{ color: theme.secondaryHex }}>CORE</span>
-                  <strong>{reactorPower}%</strong>
+                <div className="wing-bar">
+                  <div
+                    className="wing-bar-fill"
+                    style={{ width: `${reactorPower}%`, background: `linear-gradient(90deg, ${theme.primaryHex}, ${theme.secondaryHex})` }}
+                  />
                 </div>
-                <div className="stat-chip">
-                  <strong>{swarmState.fps}</strong> FPS{swarmState.lowPowerActive ? ' (ECO)' : ''}
+                <div className="wing-row">
+                  <span className="wing-lbl">MACH</span>
+                  <strong>{machSpeed}</strong>
                 </div>
+                <div className="wing-row">
+                  <span className="wing-lbl">BIO</span>
+                  <strong style={{ color: theme.primaryHex }}>{swarmState.expressionLabel}</strong>
+                </div>
+              </div>
+
+              <div className="wing-protocols">
+                <button
+                  className={`hud-btn proto-btn ${swarmState.overdriveMode ? 'active mic-live' : ''}`}
+                  onClick={() => {
+                    toggleOverdriveMode();
+                    jarvisEngine.speak(
+                      swarmState.overdriveMode ? 'Hyper Overdrive engaged.' : 'Overdrive standby.',
+                      true
+                    );
+                  }}
+                  title="Hyper Overdrive (Key O)"
+                >
+                  ⚡ Overdrive
+                </button>
+                <button
+                  className={`hud-btn proto-btn ${swarmState.housePartyMode ? 'active' : ''}`}
+                  onClick={() => {
+                    toggleHousePartyProtocol();
+                    jarvisEngine.speak(
+                      swarmState.housePartyMode ? 'House Party Protocol engaged.' : 'House Party standing down.',
+                      true
+                    );
+                  }}
+                  title="House Party Protocol (Key H)"
+                >
+                  ✦ House Party
+                </button>
+                <button
+                  className={`hud-btn proto-btn ${swarmState.showcaseMode ? 'active' : ''}`}
+                  onClick={toggleShowcaseMode}
+                  title="Auto-Showcase (Key S)"
+                >
+                  ◈ Showcase
+                </button>
+                <button
+                  className={`hud-btn proto-btn ${swarmState.lockMode ? 'active' : ''}`}
+                  onClick={toggleLockMode}
+                  title="Lock Scale Mode (Key X)"
+                >
+                  ⌖ Lock {swarmState.lockMode ? `${swarmState.lockScale.toFixed(1)}x` : ''}
+                </button>
               </div>
 
               {errorMessage && status === 'error' && !camAlertDismissed && (
@@ -448,152 +600,17 @@ export function HudOverlay() {
                   </div>
                 </div>
               )}
-            </div>
+            </aside>
 
-            <div className="top-right-col">
-              <div className="glass-pill holo-card control-dock">
-                <div className="theme-dots" title="Select Suit Matrix Theme (T)">
-                  {QI_THEME_ORDER.map((id) => {
-                    const t = QI_THEMES[id];
-                    const active = swarmState.themeId === id;
-                    return (
-                      <button
-                        key={id}
-                        className={`theme-dot ${active ? 'active' : ''}`}
-                        style={{
-                          background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})`,
-                          boxShadow: active ? `0 0 12px ${t.primaryHex}` : 'none',
-                        }}
-                        onClick={() => setQiTheme(id)}
-                        title={`${t.name} (${t.subtitle})`}
-                        aria-label={t.name}
-                      />
-                    );
-                  })}
-                </div>
-
-                <span className="divider">|</span>
-
-                <button
-                  className={`hud-btn ${swarmState.overdriveMode ? 'active mic-live' : ''}`}
-                  onClick={() => {
-                    toggleOverdriveMode();
-                    jarvisEngine.speak(
-                      swarmState.overdriveMode
-                        ? 'Hyper Overdrive engaged. Maximum reactor output.'
-                        : 'Overdrive standing down.',
-                      true
-                    );
-                  }}
-                  title="Hyper Overdrive: 2,000 Blades + Plasma Arcs + Warp Stars (Key O)"
-                >
-                  Overdrive
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.housePartyMode ? 'active' : ''}`}
-                  onClick={() => {
-                    toggleHousePartyProtocol();
-                    jarvisEngine.speak(
-                      swarmState.housePartyMode
-                        ? 'House Party Protocol engaged. All suits airborne.'
-                        : 'Standing down House Party Protocol.',
-                      true
-                    );
-                  }}
-                  title="House Party Protocol (Key H)"
-                >
-                  House Party
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.expressionEnabled ? 'active' : ''}`}
-                  onClick={toggleExpressionAI}
-                  title="Facial Expression AI (F)"
-                >
-                  Face AI
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.showcaseMode ? 'active' : ''}`}
-                  onClick={toggleShowcaseMode}
-                  title="Auto-Showcase Formations + Orbit (S)"
-                >
-                  Showcase
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.cinematicOrbit ? 'active' : ''}`}
-                  onClick={toggleCinematicOrbit}
-                  title="Cinematic Auto-Orbit (C)"
-                >
-                  Orbit
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.doubleHandMode || swarmState.handCount === 2 ? 'active' : ''}`}
-                  onClick={toggleDoubleHandMode}
-                  title="Double-Hand Mirror/Split Mode (0)"
-                >
-                  Dual {swarmState.handCount === 2 ? '2/2' : ''}
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.lockMode ? 'active' : ''}`}
-                  onClick={toggleLockMode}
-                  title="Lock Scale Mode (X)"
-                >
-                  Lock {swarmState.lockMode ? `${swarmState.lockScale.toFixed(1)}x` : ''}
-                </button>
-                <button
-                  className={`hud-btn ${!swarmState.audioMuted ? 'active' : ''}`}
-                  onClick={() => {
-                    if (!qiAudio.isEnabled()) qiAudio.start();
-                    toggleAudioMute();
-                    qiAudio.syncMute();
-                  }}
-                  title="Toggle Ambient Synth (A)"
-                >
-                  {swarmState.audioMuted ? 'Muted' : 'Synth'}
-                </button>
-                <button
-                  className={`hud-btn ${showWebcam ? 'active' : ''}`}
-                  onClick={() => {
-                    if (showWebcam) {
-                      stopTracking();
-                    } else {
-                      setCamAlertDismissed(false);
-                      void startTracking();
-                    }
-                  }}
-                  title="Toggle Hand & Face Optics"
-                >
-                  {status === 'loading' ? 'Cam...' : showWebcam ? 'Cam On' : 'Cam Off'}
-                </button>
-                <button
-                  className={`hud-btn ${swarmState.qualityMode === 'eco' || swarmState.lowPowerActive ? 'active' : ''}`}
-                  onClick={() => {
-                    const q = cycleQualityMode();
-                    setToastText(`PERFORMANCE MODE: ${q.toUpperCase()}`);
-                  }}
-                  title="Cycle Performance Mode: Auto / Eco (Low-End 60 FPS) / Balanced / Ultra (Key B)"
-                >
-                  Perf: {swarmState.qualityMode.toUpperCase()}
-                </button>
-                <button
-                  className="hud-btn"
-                  onClick={() => setGuideOpen(true)}
-                  title="Stark Codex & Commands (G)"
-                >
-                  ? Codex
-                </button>
-                <button className="hud-btn" onClick={toggleZenMode} title="Zen Cinema Mode (Z)">
-                  Zen
-                </button>
-              </div>
-
+            <div className="right-wing">
               <WebcamPip videoRef={videoRef} visible={showWebcam} aiReady={aiReady} />
             </div>
           </div>
 
-          {/* Bottom Dock: 14 Clickable Formations + Nano-Blade Count Slider */}
-          <div className="hud-bottom-stack">
-            <div className="glass-card holo-card formation-dock">
-              <div className="formation-pills">
+          {/* 3. Sleek Bottom Formation Dock */}
+          <footer className="bottom-dock-wrap">
+            <div className="bottom-dock">
+              <div className="formation-scroll">
                 {FORMATION_ORDER.map((mode) => {
                   const info = GESTURE_LABELS[mode];
                   const active = swarmState.mode === mode;
@@ -602,7 +619,7 @@ export function HudOverlay() {
                       key={mode}
                       className={`hud-btn form-btn ${active ? 'active' : ''}`}
                       onClick={() => setSwarmMode(mode)}
-                      title={`${info.title} — ${info.subtitle} (Key ${info.keyHint})`}
+                      title={`${info.title} — ${info.subtitle} (${info.keyHint})`}
                     >
                       <span className="form-key">{info.keyHint}</span>
                       <span>{info.shortTitle}</span>
@@ -610,13 +627,9 @@ export function HudOverlay() {
                   );
                 })}
               </div>
-
-              <div className="sword-slider-row">
-                <span className="slider-hint">
-                  Say or type "Arc Core", "House Party", "Mark 85" · Drag orbit (dbl-click / R reset) · Scroll zoom
-                </span>
+              <div className="dock-right">
                 <label htmlFor="sword-count-slider" className="sword-count-label">
-                  <span>Nano-Blades</span>
+                  <span>Blades</span>
                   <input
                     id="sword-count-slider"
                     type="range"
@@ -631,7 +644,7 @@ export function HudOverlay() {
                 </label>
               </div>
             </div>
-          </div>
+          </footer>
         </>
       )}
 

@@ -7,9 +7,9 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
       uShimmer: { value: 0 },
       uExpression: { value: 0.15 },
       uGlowBoost: { value: 1.0 },
-      uPrimary: { value: new THREE.Color(0.12, 0.95, 0.55) },
-      uSecondary: { value: new THREE.Color(1.0, 0.74, 0.28) },
-      uHot: { value: new THREE.Color(1.0, 0.98, 0.88) },
+      uPrimary: { value: new THREE.Color(0.05, 0.88, 1.0) },
+      uSecondary: { value: new THREE.Color(1.0, 0.78, 0.3) },
+      uHot: { value: new THREE.Color(0.9, 0.98, 1.0) },
     },
     vertexShader: /* glsl */ `
       attribute float aSeed;
@@ -47,24 +47,25 @@ export function createSwordShaderMaterial(): THREE.ShaderMaterial {
       varying float vClose;
 
       void main() {
-        float tipGlow = smoothstep(0.18, 1.0, vUv.y);
-        float coreMask = smoothstep(0.28, 1.0, vUv.x);
+        float tipGlow = smoothstep(0.16, 1.0, vUv.y);
+        float coreMask = smoothstep(0.32, 1.0, vUv.x);
+        float edgeRim = 1.0 - smoothstep(0.08, 0.45, vUv.x);
 
-        // Futuristic plasma pulse traveling along the blade, energized by facial expression & dual-hand
-        float waveSpeed = 3.8 + uExpression * 3.2;
-        float wave = 0.5 + 0.5 * sin(vUv.y * 8.0 - uTime * waveSpeed + vSeed * 18.0);
+        float waveSpeed = 4.0 + uExpression * 3.2;
+        float wave = 0.5 + 0.5 * sin(vUv.y * 9.0 - uTime * waveSpeed + vSeed * 18.0);
         float glint = 0.9 + 0.1 * sin(uTime * 3.2 + vSeed * 40.0);
 
-        vec3 color = mix(uPrimary, uSecondary, clamp(coreMask * 0.42 + tipGlow * 0.34 + uExpression * 0.12, 0.0, 1.0));
-        color = mix(color, uHot, pow(tipGlow * coreMask, 2.0) * (0.22 + 0.18 * wave + uExpression * 0.15));
-        color = mix(color, uSecondary * 1.1, fract(vSeed * 7.13) * 0.14);
+        // Jewel-like blade gradient: luminous primary edge + secondary core + white-hot tip
+        vec3 color = mix(uPrimary, uSecondary, clamp(coreMask * 0.48 + tipGlow * 0.32 + uExpression * 0.12, 0.0, 1.0));
+        color += uPrimary * edgeRim * 0.32;
+        color = mix(color, uHot, pow(tipGlow * coreMask, 2.0) * (0.28 + 0.2 * wave + uExpression * 0.16));
+        color = mix(color, uSecondary * 1.08, fract(vSeed * 7.13) * 0.12);
 
-        float edgeFactor = 1.0 - coreMask;
-        float closeGlow = vClose * edgeFactor * 0.48;
-        color = color + uPrimary * closeGlow;
+        float closeGlow = vClose * (1.0 - coreMask) * 0.45;
+        color += uPrimary * closeGlow;
 
-        float intensity = (0.31 + tipGlow * 0.28 + uShimmer * 0.14 + uExpression * 0.14 + wave * 0.06) * glint * uGlowBoost;
-        float alpha = clamp((0.42 + tipGlow * 0.28 + uExpression * 0.08) * min(1.25, uGlowBoost), 0.0, 0.94);
+        float intensity = (0.33 + tipGlow * 0.29 + uShimmer * 0.15 + uExpression * 0.15 + wave * 0.06) * glint * uGlowBoost;
+        float alpha = clamp((0.44 + tipGlow * 0.28 + uExpression * 0.08) * min(1.25, uGlowBoost), 0.0, 0.95);
 
         gl_FragColor = vec4(color * intensity, alpha);
       }
